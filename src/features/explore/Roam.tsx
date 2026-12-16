@@ -1,14 +1,19 @@
 import { useRef, useState, useEffect, useLayoutEffect, useMemo } from 'react'
-import { drawTerrain, sample, type XY, type Grid } from './terrain'
+import type { Paint, PlayPath } from './AtlasLayers'
+import { sample, type XY, type Grid } from './terrain'
 import { along, paintRelief, steer, startCamera, clamp, type Camera } from './flight'
 type Props = {
+  draw: Paint
+  path?: PlayPath
+  layerName: string
+  pathLabel?: string
   grid: Grid
   pts: XY[]
   markers: (XY & { code: string })[]
   add: (s: string) => void
   report: () => void
 }
-export function Roam({ grid, pts, markers, add, report }: Props) {
+export function Roam({ draw: paint, path, pathLabel, layerName, grid, pts, markers, add, report }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
   const [camera, change] = useState(startCamera)
   const [size, resize] = useState(0)
@@ -28,9 +33,9 @@ export function Roam({ grid, pts, markers, add, report }: Props) {
   const texture = useMemo(() => {
     if (typeof CanvasRenderingContext2D === 'undefined') return
     const c = document.createElement('canvas')
-    drawTerrain(c, grid, edge)
+    paint(c, edge)
     return c.getContext('2d')!.getImageData(0, 0, c.width, c.height)
-  }, [grid, edge])
+  }, [grid, edge, paint])
   const step = (forward: number, right: number) => {
     setPlay(false)
     change((c) => steer(grid, c, forward * c.range * 0.08, right * c.range * 0.08))
@@ -41,9 +46,10 @@ export function Roam({ grid, pts, markers, add, report }: Props) {
     change((c) => ({ ...c, ...p }))
     report()
   }
+  const pose = (c: Camera, t: number) => (path ? path.at(c, t) : along(grid, c, from, to, t))
   function move(value: number) {
     seek(value)
-    change((c) => along(grid, { ...c, range: Math.min(c.range, 980) }, from, to, value))
+    change((c) => pose({ ...c, range: Math.min(c.range, 980) }, value))
     report()
   }
   useEffect(() => {
@@ -56,7 +62,7 @@ export function Roam({ grid, pts, markers, add, report }: Props) {
         now = Math.min(1, now + (Math.min(140, time - start) * speed) / 24000)
         start = time
         seek(now)
-        change((c) => along(grid, c, from, to, now))
+        change((c) => pose(c, now))
       }
       if (now >= 1) {
         setPlay(false)
@@ -66,7 +72,7 @@ export function Roam({ grid, pts, markers, add, report }: Props) {
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [play, speed])
+  }, [play, speed, path])
   useEffect(() => {
     const el = ref.current!
     const zoom = (e: WheelEvent) => {
@@ -273,6 +279,9 @@ export function Roam({ grid, pts, markers, add, report }: Props) {
             setPlay(false)
             add(
               grid.label +
+                ' · ' +
+                layerName +
+                (path ? ' · ' + pathLabel + '回放' : '') +
                 ' · 三维观察中心 WGS84 ' +
                 (grid.west + (camera.x * (grid.w - 1)) / 3600).toFixed(5) +
                 ' E，' +
@@ -291,7 +300,11 @@ export function Roam({ grid, pts, markers, add, report }: Props) {
         </button>
       </div>
       <small>
-        {custom ? '沿本次剖面飞行。' : '当前为示例航线。在地形剖面上选两点可自定航线。'}
+        {path
+          ? pathLabel + ' · 沿选定分段回放，按距离匀速，非实时时速。'
+          : custom
+            ? '沿本次剖面飞行。'
+            : '当前为示例航线。在地形剖面上选两点可自定航线。'}
         拖动转向，滚轮调远近，方向键或 WASD 平移。1× 表示原比例。地表模型仅用于桌面观察。
       </small>
     </div>

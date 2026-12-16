@@ -49,8 +49,15 @@ function Board({
     </div>
   )
 }
-type Props = { grid: Grid; region: Region; report: (real: boolean) => void; add: (s: string) => void }
-export function RegisterPanel({ grid, region, report, add }: Props) {
+type Props = {
+  draw: import('./AtlasLayers').Paint
+  satellite: boolean
+  grid: Grid
+  region: Region
+  report: (real: boolean) => void
+  add: (s: string) => void
+}
+export function RegisterPanel({ draw, satellite, grid, region, report, add }: Props) {
   const [map, setMap] = useState('')
   const [sheet, setSheet] = useState<Sheet>()
   const [src, setSrc] = useState('')
@@ -69,10 +76,10 @@ export function RegisterPanel({ grid, region, report, add }: Props) {
   useEffect(() => {
     if (typeof CanvasRenderingContext2D === 'undefined') return
     const c = document.createElement('canvas')
-    drawTerrain(c, grid, true)
+    draw(c, !satellite, true)
     base.current = c
     setMap(c.toDataURL())
-  }, [grid])
+  }, [grid, draw, satellite])
   useEffect(
     () => () => {
       if (src.startsWith('blob:')) URL.revokeObjectURL(src)
@@ -105,7 +112,7 @@ export function RegisterPanel({ grid, region, report, add }: Props) {
     ctx.globalAlpha = opacity / 100
     ctx.drawImage(im, 0, 0, 1, 1)
   }
-  useEffect(render, [pairs, opacity, src])
+  useEffect(render, [pairs, opacity, src, map])
   function reset(url: string, s: Sheet, arr: Tie[]) {
     setSrc(url)
     setSheet(s)
@@ -117,7 +124,8 @@ export function RegisterPanel({ grid, region, report, add }: Props) {
   }
   function demo() {
     const c = document.createElement('canvas'),
-      b = base.current!
+      b = document.createElement('canvas')
+    drawTerrain(b, grid, true)
     c.width = 896
     c.height = Math.round(b.height * 0.8)
     const ctx = c.getContext('2d')!
@@ -241,7 +249,7 @@ export function RegisterPanel({ grid, region, report, add }: Props) {
             />
             <Board
               url={map}
-              label="② 现代地形"
+              label={satellite ? '② 卫星影像' : '② 现代地形'}
               zoom={zoom}
               points={pairs.map((p) => ({ p: p.map, check: p.role === 'check' }))}
               click={(p) => {

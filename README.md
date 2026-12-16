@@ -1,6 +1,10 @@
 # 中国代表性石窟寺互动地图
 
-国博《中国代表性佛教石窟寺分布图》01–112 点的个人研究型数字化网页。当前版本：**v0.35.0**（与 `package.json` 一致）。
+国博《中国代表性佛教石窟寺分布图》01–112 点的个人研究型数字化网页。当前版本：**v0.36.0**（与 `package.json` 一致）。
+
+## 历史地理探索 v0.5
+
+打开[西山古今对照](https://china-cave-temples-map.vercel.app/#/explore/bj-shifo/A1/1957)、[卫星地形与模拟轨迹](https://china-cave-temples-map.vercel.app/#/explore/bj-shifo/A1/replay)或[田野档案](https://china-cave-temples-map.vercel.app/#/explore/archive)。四幅 2024 年 Sentinel-2 影像与局部三维地形叠合。西山另有 1957 年《北平》图局部粗配。支持按需 GPS 记录、GPX 分段回放、采样覆盖与个人档案迁移。详见[操作与资料来源](docs/explore-v05.md)。
 
 ## 历史地理探索 v0.4
 

@@ -80,8 +80,14 @@ export function mergeBook(existing: Entry[], json: string) {
     }
     const old = ids.get(note.id)
     if (old) {
-      if (JSON.stringify(old) !== JSON.stringify(note))
-        throw Error('同编号记录内容冲突，整批未导入，原记录未改。')
+      const equal =
+        old.mode === note.mode &&
+        old.target === note.target &&
+        old.body === note.body &&
+        old.updatedAt === note.updatedAt &&
+        Object.keys(old.fields).length === Object.keys(note.fields).length &&
+        Object.entries(old.fields).every(([key, value]) => note.fields[key] === value)
+      if (!equal) throw Error('同编号记录内容冲突，整批未导入，原记录未改。')
       skipped++
     } else {
       ids.set(note.id, note)

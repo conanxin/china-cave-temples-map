@@ -22,6 +22,9 @@ import './terrain.css'
 import { Guide, PinActions, RouteList, Tracks } from './Journey'
 import { record, place, type Step, type Kind, type Mark } from './journey'
 import './expedition.css'
+import { useWalks } from './useWalks'
+import { Archive } from './Archive'
+import './atlas-field.css'
 
 const initialView = {
   query: '',
@@ -54,6 +57,7 @@ function restore(): State {
 type Props = { onClose?: () => void; pilot?: Pilot; onPilot?: (pilot: Pilot) => void }
 export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
   const [base] = useState(restore)
+  const walk = useWalks()
   const [code, setCode] = useState(() =>
     readRoute(location.hash.startsWith('#/explore/') ? location.hash : routeFor(base.code)),
   )
@@ -211,7 +215,8 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
     : code === '20' || code === '07A' || code === '07B'
       ? code
       : undefined
-  const relief = region && (['3d', 'align', 'terrain'].includes(v.surface) || (!cave && !pilot))
+  const relief =
+    region && (['3d', 'align', 'terrain', 'sat', '1957', 'replay'].includes(v.surface) || (!cave && !pilot))
   const progress = {
     marks,
     items,
@@ -261,7 +266,7 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           </svg>
           <div>
             <h1>历史地理探索地图</h1>
-            <small>中国田野图志　/　探索版 0.4</small>
+            <small>中国田野图志　/　探索版 0.5</small>
           </div>
         </div>
         <nav>
@@ -269,6 +274,7 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           {nav(v.cave, '全国石窟寺', !!cave)}
           {nav('tasks', '任务', code === 'tasks')}
           {nav('tracks', '足迹', code === 'tracks')}
+          {nav('archive', '档案', code === 'archive')}
           {nav('journal', '手记 ' + items.length, journal)}
         </nav>
         <div className="ax-actions">
@@ -294,7 +300,25 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           {msg}
         </div>
       )}
-      {code === 'tasks' ? (
+      {walk.running && code !== 'archive' && (
+        <div className="af-live ax-row">
+          <b>GPS 记录中</b>
+          <button onClick={walk.pause}>暂停记录</button>
+          <button onClick={() => go('archive')}>轨迹档案</button>
+        </div>
+      )}
+      {code === 'archive' ? (
+        <Archive
+          merge={(i, m) => {
+            setItems(i)
+            setMarks(m)
+          }}
+          walk={walk}
+          items={items}
+          marks={marks}
+          go={(c, mode) => go(c, mode ? '图面' : '详情', false, false, mode ?? 'auto')}
+        />
+      ) : code === 'tasks' ? (
         <RouteList {...progress} />
       ) : code === 'tracks' ? (
         <Tracks marks={marks} update={setMarks} go={(s) => go(s, '详情')} pilot={pilot} />
@@ -465,12 +489,15 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
                 <div className="ax-row ax-spread ax-surface-controls">
                   <div className="ax-row">
                     <button
-                      aria-pressed={!!relief && !['3d', 'align'].includes(v.surface)}
+                      aria-pressed={!!relief && !['3d', 'align', 'replay'].includes(v.surface)}
                       onClick={() => chooseSurface('terrain')}
                     >
                       地形剖面
                     </button>
-                    <button aria-pressed={v.surface === '3d'} onClick={() => chooseSurface('3d')}>
+                    <button
+                      aria-pressed={v.surface === '3d' || v.surface === 'replay'}
+                      onClick={() => chooseSurface('3d')}
+                    >
                       三维漫游
                     </button>
                     <button aria-pressed={v.surface === 'align'} onClick={() => chooseSurface('align')}>
@@ -489,6 +516,8 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
               )}
               {relief && region ? (
                 <Terrain
+                  walk={walk}
+                  archive={() => go('archive')}
                   mode={v.surface}
                   noteAction={noteAction}
                   key={region}

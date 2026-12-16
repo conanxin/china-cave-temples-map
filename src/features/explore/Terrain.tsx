@@ -1,14 +1,18 @@
 import { useCallback, useState, useEffect, useRef, useMemo } from 'react'
-import { decode, drawTerrain, localPoint, reliefs, sample, transect, type Region, type XY } from './terrain'
+import { decode, localPoint, reliefs, sample, transect, type Region, type XY } from './terrain'
 import { caveFor } from './caveAdapter'
 import { gcj02ToWgs84 } from '../../geo/gcj02ToWgs84'
 import { type Pilot, titleFor } from './evidenceLayers'
 
+import { LayerBar, useLayers } from './AtlasLayers'
+import type { Walks } from './useWalks'
 import { Roam } from './Roam'
 import { RegisterPanel } from './RegisterPanel'
 import type { Kind } from './journey'
 type Props = {
   mode: string
+  walk: Walks
+  archive: () => void
   noteAction: (kind: Kind) => void
   region: Region
   code: string
@@ -26,7 +30,7 @@ const adjust = [
 ] as const
 type Layer = { url: string; name: string }
 const pct = (n: number) => n * 100 + '%'
-export function Terrain({ mode, noteAction, region, code, pilot, go, add }: Props) {
+export function Terrain({ walk, archive, mode, noteAction, region, code, pilot, go, add }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
   const roam = useCallback(() => noteAction('roam'), [noteAction])
   const align = useCallback(
@@ -40,6 +44,7 @@ export function Terrain({ mode, noteAction, region, code, pilot, go, add }: Prop
     if (mode === 'align') openRegistration(true)
   }, [mode])
   const grid = useMemo(() => decode(reliefs[region]), [region])
+  const layer = useLayers(grid, region, mode, walk)
   const [contours, setContours] = useState(true)
   const [pts, setPts] = useState<XY[]>([])
   const [overlay, change] = useState<Layer>()
@@ -47,9 +52,8 @@ export function Terrain({ mode, noteAction, region, code, pilot, go, add }: Prop
   const [error, warn] = useState('')
   const { x, y, scale, angle, opacity } = settings
   useEffect(() => {
-    if (ref.current && typeof CanvasRenderingContext2D !== 'undefined')
-      drawTerrain(ref.current, grid, contours)
-  }, [grid, contours, mode])
+    if (ref.current && typeof CanvasRenderingContext2D !== 'undefined') layer.draw(ref.current, contours)
+  }, [grid, contours, mode, layer.draw])
   useEffect(
     () => () => {
       if (overlay) URL.revokeObjectURL(overlay.url)
@@ -85,13 +89,32 @@ export function Terrain({ mode, noteAction, region, code, pilot, go, add }: Prop
   const ratio = ((grid.w - 1) * grid.dx) / ((grid.h - 1) * grid.dy)
   return (
     <div className="ax-terrain">
+      <LayerBar layer={layer} mode={mode} open={archive} />
       {(registration || mode === 'align') && (
         <div hidden={mode !== 'align'}>
-          <RegisterPanel grid={grid} region={region} add={add} report={align} />
+          <RegisterPanel
+            draw={layer.draw}
+            satellite={!!layer.satellite}
+            grid={grid}
+            region={region}
+            add={add}
+            report={align}
+          />
         </div>
       )}
-      {mode === '3d' ? (
-        <Roam grid={grid} pts={pts} markers={markers} add={add} report={roam} />
+      {mode === '3d' || mode === 'replay' ? (
+        <Roam
+          key={layer.selected + '-' + layer.leg}
+          draw={layer.draw}
+          path={layer.flight}
+          pathLabel={layer.all ? '合并轨迹' : layer.chosen?.w.source}
+          layerName={layer.label}
+          grid={grid}
+          pts={pts}
+          markers={markers}
+          add={add}
+          report={roam}
+        />
       ) : mode === 'align' ? null : (
         <>
           <div className="ax-surface" style={{ aspectRatio: String(ratio) }}>
@@ -171,7 +194,7 @@ export function Terrain({ mode, noteAction, region, code, pilot, go, add }: Prop
           <div className="ax-row ax-spread ax-levels">
             <small>
               {grid.min} m　
-              <i />　{grid.max} m
+              {layer.base === 0 ? <i /> : '–'}　{grid.max} m
             </small>
             <label>
               <input type="checkbox" checked={contours} onChange={(e) => setContours(e.target.checked)} /> 25

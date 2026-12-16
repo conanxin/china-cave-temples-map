@@ -173,6 +173,7 @@ export function Tracks({ marks, update, go, pilot }: { go: (code: string) => voi
     <section className="ax-book xa-tracks">
       <div className="ax-row ax-spread">
         <h2>个人足迹</h2>
+        <button onClick={() => go('archive')}>GPS 与轨迹档案 ↗</button>
         <div className="ax-row">
           <button
             onClick={() =>
