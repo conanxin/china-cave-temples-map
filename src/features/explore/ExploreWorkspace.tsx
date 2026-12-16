@@ -1,0 +1,475 @@
+import { useState, useLayoutEffect, useEffect, useRef } from 'react'
+import { caveFor, caves, markerCount, boundCount, filters, lookup, matchCode } from './caveAdapter'
+import { type Pilot, field, keyFor, pilotFrom, readRoute, routeFor, titleFor } from './evidenceLayers'
+import { home, focusSite, Plot } from './Plot'
+import { type Entry, storage, mergeBook, download, digest, exportBook } from './journal'
+import { type Draft, Composer, Cards, blank } from './Notebook'
+import { Reading, Evidence } from './Materials'
+import { Terrain } from './Terrain'
+import type { Region } from './terrain'
+import './explore.css'
+import './terrain.css'
+
+const initialView = {
+  query: '',
+  filter: '全部',
+  camera: home,
+  country: home,
+  field: 'A1',
+  cave: '07',
+  pane: '图面',
+  questions: false,
+  surface: 'auto',
+}
+type View = typeof initialView
+type State = { view: View; code: string; items: Entry[]; drafts: Record<string, Draft> }
+function restore(): State {
+  const defaults = { view: initialView, code: 'A1', items: [], drafts: {} }
+  try {
+    return { ...defaults, ...JSON.parse(localStorage.getItem(storage) ?? '{}') }
+  } catch {
+    return defaults
+  }
+}
+type Props = { onClose?: () => void; pilot?: Pilot; onPilot?: (pilot: Pilot) => void }
+export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
+  const [base] = useState(restore)
+  const [code, setCode] = useState(() =>
+    readRoute(location.hash.startsWith('#/explore/') ? location.hash : routeFor(base.code)),
+  )
+  const [v, setV] = useState<View>(() =>
+    history.state?.atlas?.code === code
+      ? history.state.atlas.view
+      : {
+          ...base.view,
+          ...(caveFor(code) ? { cave: code } : code === 'journal' ? {} : { field: code }),
+          ...(caveFor(code) && base.code !== code
+            ? { query: '', filter: '全部', country: focusSite(code, home) }
+            : {}),
+        },
+  )
+  const [items, setItems] = useState<Entry[]>(base.items)
+  const [drafts, setDrafts] = useState(base.drafts)
+  const [msg, message] = useState('')
+  const [failed, fail] = useState(false)
+  const [only, setOnly] = useState('全部')
+  const file = useRef<HTMLInputElement>(null)
+  const packs = useRef<HTMLInputElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const side = useRef<HTMLElement>(null)
+  const mapPanel = useRef<HTMLElement>(null)
+  const cave = caveFor(code),
+    journal = code === 'journal'
+  const found = lookup(v.query, v.filter)
+  const notes = items.filter((n) => n.target === keyFor(code))
+  const patch = (p: Partial<View>) => setV((old) => ({ ...old, ...p }))
+  const draft = drafts[keyFor(code)] ?? blank(code)
+  const change = (d: Draft) => setDrafts((old) => ({ ...old, [keyFor(code)]: d }))
+  const go = (target: string, pane = '图面', resume = false, terrain = false) => {
+    const hit = caveFor(target)
+    const reset = !resume && hit && !found.includes(hit)
+    const view = {
+      ...v,
+      ...(terrain
+        ? { surface: 'terrain', query: '', filter: '全部' }
+        : hit?.code !== cave?.code
+          ? { surface: 'auto' }
+          : {}),
+      pane,
+      ...(reset ? { query: '', filter: '全部' } : {}),
+      ...(hit
+        ? { cave: target, country: resume ? v.country : focusSite(target, v.country) }
+        : target === 'journal'
+          ? {}
+          : { field: target }),
+    }
+    if (target !== code) history.pushState({ atlas: { view, code: target } }, '', routeFor(target))
+    setV(view)
+    setCode(target)
+    message('')
+    window.scrollTo(0, 0)
+  }
+  useLayoutEffect(() => {
+    history.replaceState({ ...history.state, atlas: { code, view: v } }, '', routeFor(code))
+  }, [v, code])
+  useEffect(() => {
+    const back = () => {
+      if (onClose && !location.hash.startsWith('#/explore')) return
+      const next = readRoute(location.hash)
+      const state = history.state?.atlas
+      setCode(next)
+      if (state?.code === next) setV(state.view)
+      else
+        setV((old) => ({
+          ...old,
+          pane: '图面',
+          ...(caveFor(next)
+            ? { query: '', filter: '全部', country: focusSite(next, old.country), cave: next }
+            : { field: next }),
+        }))
+      message('')
+    }
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [onClose])
+  useEffect(() => {
+    try {
+      localStorage.setItem(storage, JSON.stringify({ code, view: v, items, drafts }))
+      fail(false)
+    } catch {
+      fail(true)
+    }
+  }, [code, v, items, drafts])
+  useLayoutEffect(() => {
+    const el = list.current?.querySelector<HTMLElement>('[aria-current=true]')
+    if (list.current && el) list.current.scrollTop = Math.max(0, el.offsetTop - list.current.offsetTop - 60)
+    if (side.current) side.current.scrollTop = 0
+    if (mapPanel.current) mapPanel.current.scrollTop = 0
+  }, [code, v.pane])
+  useEffect(() => {
+    if (!msg) return
+    const timeout = setTimeout(() => message(''), 5200)
+    return () => clearTimeout(timeout)
+  }, [msg])
+  async function importFile(input: HTMLInputElement, pack: boolean) {
+    const f = input.files?.[0]
+    input.value = ''
+    if (!f) return
+    try {
+      const text = await f.text()
+      if (pack) {
+        onPilot?.(pilotFrom(JSON.parse(text)))
+        message('已载入本地资料，刷新需重新选择。')
+      } else {
+        const result = mergeBook(items, text)
+        setItems(result.items)
+        setOnly('全部')
+        message('新增 ' + result.added + ' 条，跳过重复 ' + result.skipped + ' 条。')
+      }
+    } catch (e) {
+      message(e instanceof SyntaxError ? '无法读取 JSON，未作修改。' : (e as Error).message)
+    }
+  }
+  const nav = (s: string, label: string, on: boolean) => (
+    <button onClick={() => go(s, '图面', true)} aria-pressed={on}>
+      {label}
+    </button>
+  )
+  const row = (s: string, sub: string, current: boolean) => (
+    <button key={s} className="ax-rowbtn" aria-current={current} onClick={() => go(s)}>
+      <span className="ax-num">{s}</span>
+      <span>
+        <b>{titleFor(s)}</b>
+        <small>{sub}</small>
+      </span>
+      {items.some((n) => n.target === keyFor(s)) && <i title="有手记">●</i>}
+    </button>
+  )
+  const region: Region | undefined = !cave
+    ? 'west'
+    : code === '20' || code === '07A' || code === '07B'
+      ? code
+      : undefined
+  const relief = region && (v.surface === 'terrain' || (!cave && !pilot))
+  const addSection = (summary: string) => {
+    change({ ...draft, body: [draft.body, summary].filter(Boolean).join('\n') })
+    patch({ pane: '详情' })
+    message('剖面摘要已写入当前草稿，尚未保存。')
+    requestAnimationFrame(() => side.current?.querySelector('textarea')?.focus())
+  }
+  const showCurrent = !cave || found.includes(cave)
+  const collection = items.filter((n) => only === '全部' || only === n.mode)
+  return (
+    <main className="ax" data-pane={v.pane}>
+      <header className="ax-head">
+        <div className="ax-logo">
+          <svg viewBox="0 0 44 44" aria-hidden="true">
+            <rect width="44" height="44" rx="3" fill="#ac5033" />
+            <path
+              d="M6 32L16 12L23 24L30 10L38 32ZM12 32L17 23L23 32M24 32L30 21L34 32"
+              fill="none"
+              stroke="#fff9e9"
+              strokeWidth="1.7"
+            />
+          </svg>
+          <div>
+            <h1>历史地理探索地图</h1>
+            <small>中国田野图志　/　探索版 0.3</small>
+          </div>
+        </div>
+        <nav>
+          {nav(v.field, '西山田野', !journal && !cave)}
+          {nav(v.cave, '全国石窟寺', !!cave)}
+          {nav('journal', '手记 ' + items.length, journal)}
+        </nav>
+        <div className="ax-actions">
+          {onPilot && (
+            <>
+              <input
+                type="file"
+                hidden
+                accept=".json"
+                ref={packs}
+                aria-label="西山资料包"
+                onChange={(e) => importFile(e.target, true)}
+              />
+              <button onClick={() => packs.current?.click()}>{pilot ? '更换资料' : '载入资料'}</button>
+            </>
+          )}
+          {onClose ? <button onClick={onClose}>返回工作台 ↗</button> : <small>●　离线个人版</small>}
+        </div>
+      </header>
+      {(msg || failed) && (
+        <div className="ax-toast" role="status">
+          {failed ? '存储不可用，离开前请导出手记。 ' : ''}
+          {msg}
+        </div>
+      )}
+      {journal ? (
+        <div className="ax-book">
+          <div className="ax-row ax-spread">
+            <h2>田野手记</h2>
+            <div className="ax-row">
+              <input
+                type="file"
+                hidden
+                ref={file}
+                aria-label="选择手记文件"
+                accept=".json"
+                onChange={(e) => importFile(e.target, false)}
+              />
+              <button onClick={() => file.current?.click()}>导入手记</button>
+              <button
+                className="ax-primary"
+                onClick={() => download(exportBook(items), 'atlas-notes.json', 'application/json')}
+              >
+                导出 JSON
+              </button>
+              <button onClick={() => download(digest(collection), 'atlas-notes.md', 'text/markdown')}>
+                导出当前 Markdown
+              </button>
+            </div>
+          </div>
+          <p>手记保存在当前浏览器。JSON 带走所有已保存记录，兼容上一版导入。草稿和原图不随文件迁移。</p>
+          <div className="ax-row">
+            {['全部', '问题', '现场', '练习', '判断'].map((m) => (
+              <button aria-pressed={m === only} key={m} onClick={() => setOnly(m)}>
+                {m} {items.filter((n) => m === '全部' || n.mode === m).length}
+              </button>
+            ))}
+          </div>
+          {!collection.length && (
+            <p>
+              这里还没有记录。试着从 <button onClick={() => go('A1', '详情')}>A1 旧机位</button>{' '}
+              留下一个问题。
+            </p>
+          )}
+          <Cards items={collection} go={(s) => go(s, '详情')} />
+        </div>
+      ) : (
+        <>
+          <div className="ax-mobile">
+            {['索引', '图面', '详情'].map((m) => (
+              <button key={m} aria-pressed={v.pane === m} onClick={() => patch({ pane: m })}>
+                {m === '详情' ? '详情与记录' : m}
+              </button>
+            ))}
+          </div>
+          <div className="ax-body">
+            <aside className="ax-index">
+              {cave ? (
+                <>
+                  <div className="ax-search">
+                    <input
+                      type="search"
+                      aria-label="检索名录"
+                      placeholder="编号、遗址名或地名"
+                      value={v.query}
+                      onChange={(e) => patch({ query: e.target.value })}
+                    />
+                    <div className="ax-row ax-spread">
+                      <select
+                        value={v.filter}
+                        aria-label="筛选名录"
+                        onChange={(e) => patch({ filter: e.target.value })}
+                      >
+                        {filters.map((x) => (
+                          <option key={x}>{x}</option>
+                        ))}
+                      </select>
+                      <small>
+                        {found.length} / {caves.length} 条
+                      </small>
+                    </div>
+                  </div>
+                  <div ref={list} className="ax-list">
+                    {found.map((c) =>
+                      row(
+                        matchCode(c, v.query),
+                        c.province + ' · ' + (c.points.length ? c.points.length + ' 个点' : '待定位'),
+                        c === cave,
+                      ),
+                    )}
+                    {!found.length && (
+                      <p>
+                        无匹配条目。
+                        <button onClick={() => patch({ query: '', filter: '全部' })}>清空筛选</button>
+                      </p>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="ax-switch">
+                    {['地点', '问题'].map((x, i) => (
+                      <button
+                        aria-pressed={v.questions === !!i}
+                        key={x}
+                        onClick={() => patch({ questions: !!i })}
+                      >
+                        {x}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="ax-list" ref={list}>
+                    {field.map(([s, , q], i) => (
+                      <div key={s}>
+                        {[0, 6, 11].includes(i) && (
+                          <div className="ax-sub">
+                            {i === 0 ? '观察序列 · 06' : i === 6 ? '对照材料 · 05' : '待验证 · 02'}
+                          </div>
+                        )}
+                        {v.questions ? (
+                          <button className="ax-q" aria-current={s === code} onClick={() => go(s)}>
+                            <b>{s}</b>　{q}
+                          </button>
+                        ) : (
+                          row(
+                            s,
+                            i < 4
+                              ? '2012 · 旧机位'
+                              : i < 6
+                                ? '拟设 · 暂无位置'
+                                : i > 10
+                                  ? '独立判断'
+                                  : '来源与缺口',
+                            s === code,
+                          )
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </aside>
+            <section className="ax-map" ref={mapPanel}>
+              <div className="ax-meta">{cave ? '全国　/　国博展墙名录' : '北京　/　门头沟　/　西山'}</div>
+              <h2>{cave ? '中国代表性石窟寺' : '石佛村与芦潭古道'}</h2>
+              <div className="ax-row ax-dates">
+                {cave ? (
+                  <small>
+                    {caves.length} 个条目　·　{markerCount} 个核验点　·　{boundCount} 个研究范围
+                  </small>
+                ) : (
+                  [
+                    ['1921', '1921 题记'],
+                    ['1923', '1923 图册'],
+                    ['A1', '2012 旧照'],
+                    ['2026', '2026 复函'],
+                  ].map(([id, label]) => (
+                    <button
+                      key={id}
+                      aria-pressed={id === 'A1' ? /^A[0-3]$/.test(code) : id === code}
+                      onClick={() => go(id)}
+                    >
+                      {label}
+                    </button>
+                  ))
+                )}
+              </div>
+              {region && (
+                <div className="ax-row ax-spread ax-surface-controls">
+                  <div className="ax-row">
+                    <button aria-pressed={!!relief} onClick={() => patch({ surface: 'terrain' })}>
+                      地形剖面
+                    </button>
+                    {cave || pilot ? (
+                      <button aria-pressed={!relief} onClick={() => patch({ surface: 'grid' })}>
+                        {cave ? '全国图' : '机位图'}
+                      </button>
+                    ) : (
+                      <button onClick={() => packs.current?.click()}>选择试区资料</button>
+                    )}
+                  </div>
+                  {!cave && !pilot && <small>载入本地资料后显示旧机位</small>}
+                </div>
+              )}
+              {relief && region ? (
+                <Terrain key={region} region={region} code={code} go={go} pilot={pilot} add={addSection} />
+              ) : (
+                <>
+                  <Plot
+                    code={showCurrent ? code : ''}
+                    pins={cave ? undefined : pilot?.pins}
+                    cam={cave ? v.country : v.camera}
+                    go={go}
+                    move={(cam) => patch(cave ? { country: cam } : { camera: cam })}
+                    visible={cave ? found.flatMap((s) => s.points.map((p) => p.markerLabel)) : undefined}
+                  />
+                  <div className="ax-legend">
+                    {cave
+                      ? !showCurrent
+                        ? '当前卡片在筛选范围外，请从索引选择匹配项。'
+                        : !cave.points.length
+                          ? '本条暂无核验位置 · 未移动视野'
+                          : cave.bounds.length
+                            ? '斜纹框为研究范围，无法据此确定法定边界。'
+                            : '编号为核验点，聚合数字可点击放大。'
+                      : pilot
+                        ? '相机代表旧照机位 · 可拖动缩放 · 无道路推定'
+                        : ''}
+                  </div>
+                </>
+              )}
+              <button className="ax-peek" onClick={() => patch({ pane: '详情' })}>
+                {code}　{titleFor(code)}　·　记录 →
+              </button>
+              <Evidence {...{ code, cave, pilot, go }} />
+              <div className="ax-row ax-atlas-jumps">
+                <small>切换地形</small>
+                {[
+                  ['A1', '西山'],
+                  ['20', '孔望山'],
+                  ['07A', '北响堂'],
+                  ['07B', '南响堂'],
+                ].map(([id, label]) => (
+                  <button
+                    key={id}
+                    onClick={() => {
+                      go(id, '图面', false, true)
+                      if (mapPanel.current) mapPanel.current.scrollTop = 0
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </section>
+            <aside className="ax-side" ref={side}>
+              <Reading {...{ code, cave, pilot, go }} />
+              <Composer
+                {...{ code, draft, change }}
+                append={(n) => {
+                  setItems((old) => [n, ...old])
+                  change(blank(code))
+                  message('已添加一条' + n.mode + '记录。')
+                }}
+              />
+              <Cards items={notes} />
+            </aside>
+          </div>
+        </>
+      )}
+    </main>
+  )
+}

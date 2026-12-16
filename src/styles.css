@@ -640,3 +640,6 @@ button { color: inherit; }
 .georef-evidence-backlog-priority.fail { color: #8d2d27; background: rgba(198,40,40,.12); }
 .georef-evidence-backlog-priority.review { color: #8a5c19; background: rgba(245,124,0,.12); }
 .georef-evidence-backlog-priority.pass { color: #315a49; background: rgba(46,125,50,.10); }
+
+.masthead-actions { display:flex; gap:6px; flex-wrap:wrap; flex-shrink:0; max-width:205px; }
+@media (max-width:650px){.masthead-actions { max-width:94px; } .masthead {gap:9px;} }
