@@ -1,6 +1,16 @@
-import { useState, useLayoutEffect, useEffect, useRef } from 'react'
+import { useCallback, useState, useLayoutEffect, useEffect, useRef } from 'react'
 import { caveFor, caves, markerCount, boundCount, filters, lookup, matchCode } from './caveAdapter'
-import { type Pilot, field, keyFor, pilotFrom, readRoute, routeFor, titleFor } from './evidenceLayers'
+import {
+  type Pilot,
+  field,
+  keyFor,
+  pilotFrom,
+  readRoute,
+  routeFor,
+  routeMode,
+  board,
+  titleFor,
+} from './evidenceLayers'
 import { home, focusSite, Plot } from './Plot'
 import { type Entry, storage, mergeBook, download, digest, exportBook } from './journal'
 import { type Draft, Composer, Cards, blank } from './Notebook'
@@ -9,6 +19,9 @@ import { Terrain } from './Terrain'
 import type { Region } from './terrain'
 import './explore.css'
 import './terrain.css'
+import { Guide, PinActions, RouteList, Tracks } from './Journey'
+import { record, place, type Step, type Kind, type Mark } from './journey'
+import './expedition.css'
 
 const initialView = {
   query: '',
@@ -22,7 +35,14 @@ const initialView = {
   surface: 'auto',
 }
 type View = typeof initialView
-type State = { view: View; code: string; items: Entry[]; drafts: Record<string, Draft> }
+type State = {
+  marks?: Mark[]
+  active?: number
+  view: View
+  code: string
+  items: Entry[]
+  drafts: Record<string, Draft>
+}
 function restore(): State {
   const defaults = { view: initialView, code: 'A1', items: [], drafts: {} }
   try {
@@ -42,12 +62,29 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
       ? history.state.atlas.view
       : {
           ...base.view,
-          ...(caveFor(code) ? { cave: code } : code === 'journal' ? {} : { field: code }),
+          ...(caveFor(code) ? { cave: code } : board(code) ? {} : { field: code }),
+          ...(location.hash.startsWith('#/explore/')
+            ? { surface: routeMode(location.hash) || 'auto', pane: '图面' }
+            : {}),
           ...(caveFor(code) && base.code !== code
             ? { query: '', filter: '全部', country: focusSite(code, home) }
             : {}),
         },
   )
+  const [marks, setMarks] = useState<Mark[]>(base.marks ?? [])
+  const [active, select] = useState(base.active ?? -1)
+  const noteAction = useCallback(
+    (kind: Kind) => {
+      if (board(code)) return
+      setMarks((prev) =>
+        kind !== 'view' && prev.some((m) => m.kind === kind && m.code === code)
+          ? prev
+          : record(prev, kind, code),
+      )
+    },
+    [code],
+  )
+  useEffect(() => noteAction('view'), [noteAction])
   const [items, setItems] = useState<Entry[]>(base.items)
   const [drafts, setDrafts] = useState(base.drafts)
   const [msg, message] = useState('')
@@ -65,13 +102,13 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
   const patch = (p: Partial<View>) => setV((old) => ({ ...old, ...p }))
   const draft = drafts[keyFor(code)] ?? blank(code)
   const change = (d: Draft) => setDrafts((old) => ({ ...old, [keyFor(code)]: d }))
-  const go = (target: string, pane = '图面', resume = false, terrain = false) => {
+  const go = (target: string, pane = '图面', resume = false, terrain = false, mode = '') => {
     const hit = caveFor(target)
     const reset = !resume && hit && !found.includes(hit)
     const view = {
       ...v,
-      ...(terrain
-        ? { surface: 'terrain', query: '', filter: '全部' }
+      ...(terrain || mode
+        ? { surface: mode || 'terrain', query: '', filter: '全部' }
         : hit?.code !== cave?.code
           ? { surface: 'auto' }
           : {}),
@@ -79,18 +116,19 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
       ...(reset ? { query: '', filter: '全部' } : {}),
       ...(hit
         ? { cave: target, country: resume ? v.country : focusSite(target, v.country) }
-        : target === 'journal'
+        : board(target)
           ? {}
           : { field: target }),
     }
-    if (target !== code) history.pushState({ atlas: { view, code: target } }, '', routeFor(target))
+    if (target !== code || view.surface !== v.surface)
+      history.pushState({ atlas: { view, code: target } }, '', routeFor(target, view.surface))
     setV(view)
     setCode(target)
     message('')
     window.scrollTo(0, 0)
   }
   useLayoutEffect(() => {
-    history.replaceState({ ...history.state, atlas: { code, view: v } }, '', routeFor(code))
+    history.replaceState({ ...history.state, atlas: { code, view: v } }, '', routeFor(code, v.surface))
   }, [v, code])
   useEffect(() => {
     const back = () => {
@@ -103,9 +141,12 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
         setV((old) => ({
           ...old,
           pane: '图面',
-          ...(caveFor(next)
-            ? { query: '', filter: '全部', country: focusSite(next, old.country), cave: next }
-            : { field: next }),
+          surface: routeMode(location.hash) || 'auto',
+          ...(board(next)
+            ? {}
+            : caveFor(next)
+              ? { query: '', filter: '全部', country: focusSite(next, old.country), cave: next }
+              : { field: next }),
         }))
       message('')
     }
@@ -114,18 +155,18 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
   }, [onClose])
   useEffect(() => {
     try {
-      localStorage.setItem(storage, JSON.stringify({ code, view: v, items, drafts }))
+      localStorage.setItem(storage, JSON.stringify({ code, view: v, items, drafts, marks, active }))
       fail(false)
     } catch {
       fail(true)
     }
-  }, [code, v, items, drafts])
+  }, [code, v, items, drafts, marks, active])
   useLayoutEffect(() => {
     const el = list.current?.querySelector<HTMLElement>('[aria-current=true]')
     if (list.current && el) list.current.scrollTop = Math.max(0, el.offsetTop - list.current.offsetTop - 60)
     if (side.current) side.current.scrollTop = 0
     if (mapPanel.current) mapPanel.current.scrollTop = 0
-  }, [code, v.pane])
+  }, [code, v.pane, v.surface])
   useEffect(() => {
     if (!msg) return
     const timeout = setTimeout(() => message(''), 5200)
@@ -170,11 +211,37 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
     : code === '20' || code === '07A' || code === '07B'
       ? code
       : undefined
-  const relief = region && (v.surface === 'terrain' || (!cave && !pilot))
+  const relief = region && (['3d', 'align', 'terrain'].includes(v.surface) || (!cave && !pilot))
+  const progress = {
+    marks,
+    items,
+    active,
+    select,
+    jump: (step: Step) =>
+      go(
+        step.code,
+        step.mode === 'detail' ? '详情' : '图面',
+        false,
+        false,
+        step.mode === 'detail' ? 'auto' : step.mode,
+      ),
+  }
+  const chooseSurface = (mode: string) => {
+    if (mode !== v.surface) {
+      const view = { ...v, surface: mode }
+      history.pushState({ atlas: { view, code } }, '', routeFor(code, mode))
+      setV(view)
+    }
+  }
   const addSection = (summary: string) => {
-    change({ ...draft, body: [draft.body, summary].filter(Boolean).join('\n') })
+    if (summary.includes('GLO-30 地表剖面')) noteAction('section')
+    change({
+      ...draft,
+      ...(summary.startsWith('【配准练习】') && !draft.body.trim() ? { mode: '练习' as const } : {}),
+      body: [draft.body, summary].filter(Boolean).join('\n'),
+    })
     patch({ pane: '详情' })
-    message('剖面摘要已写入当前草稿，尚未保存。')
+    message('内容已添入当前草稿，尚未保存。')
     requestAnimationFrame(() => side.current?.querySelector('textarea')?.focus())
   }
   const showCurrent = !cave || found.includes(cave)
@@ -194,12 +261,14 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           </svg>
           <div>
             <h1>历史地理探索地图</h1>
-            <small>中国田野图志　/　探索版 0.3</small>
+            <small>中国田野图志　/　探索版 0.4</small>
           </div>
         </div>
         <nav>
-          {nav(v.field, '西山田野', !journal && !cave)}
+          {nav(v.field, '西山田野', !board(code) && !cave)}
           {nav(v.cave, '全国石窟寺', !!cave)}
+          {nav('tasks', '任务', code === 'tasks')}
+          {nav('tracks', '足迹', code === 'tracks')}
           {nav('journal', '手记 ' + items.length, journal)}
         </nav>
         <div className="ax-actions">
@@ -225,7 +294,11 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           {msg}
         </div>
       )}
-      {journal ? (
+      {code === 'tasks' ? (
+        <RouteList {...progress} />
+      ) : code === 'tracks' ? (
+        <Tracks marks={marks} update={setMarks} go={(s) => go(s, '详情')} pilot={pilot} />
+      ) : journal ? (
         <div className="ax-book">
           <div className="ax-row ax-spread">
             <h2>田野手记</h2>
@@ -268,6 +341,7 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
         </div>
       ) : (
         <>
+          <Guide {...progress} />
           <div className="ax-mobile">
             {['索引', '图面', '详情'].map((m) => (
               <button key={m} aria-pressed={v.pane === m} onClick={() => patch({ pane: m })}>
@@ -390,11 +464,20 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
               {region && (
                 <div className="ax-row ax-spread ax-surface-controls">
                   <div className="ax-row">
-                    <button aria-pressed={!!relief} onClick={() => patch({ surface: 'terrain' })}>
+                    <button
+                      aria-pressed={!!relief && !['3d', 'align'].includes(v.surface)}
+                      onClick={() => chooseSurface('terrain')}
+                    >
                       地形剖面
                     </button>
+                    <button aria-pressed={v.surface === '3d'} onClick={() => chooseSurface('3d')}>
+                      三维漫游
+                    </button>
+                    <button aria-pressed={v.surface === 'align'} onClick={() => chooseSurface('align')}>
+                      历史图配准
+                    </button>
                     {cave || pilot ? (
-                      <button aria-pressed={!relief} onClick={() => patch({ surface: 'grid' })}>
+                      <button aria-pressed={!relief} onClick={() => chooseSurface('grid')}>
                         {cave ? '全国图' : '机位图'}
                       </button>
                     ) : (
@@ -405,7 +488,16 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
                 </div>
               )}
               {relief && region ? (
-                <Terrain key={region} region={region} code={code} go={go} pilot={pilot} add={addSection} />
+                <Terrain
+                  mode={v.surface}
+                  noteAction={noteAction}
+                  key={region}
+                  region={region}
+                  code={code}
+                  go={go}
+                  pilot={pilot}
+                  add={addSection}
+                />
               ) : (
                 <>
                   <Plot
@@ -456,6 +548,7 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
               </div>
             </section>
             <aside className="ax-side" ref={side}>
+              {place(code) && <PinActions key={code} code={code} marks={marks} update={setMarks} />}
               <Reading {...{ code, cave, pilot, go }} />
               <Composer
                 {...{ code, draft, change }}

@@ -90,12 +90,18 @@ export const titleFor = (code: string) => {
     fieldFor(code)?.[1] ?? cave?.points.find((p) => p.markerLabel === code)?.subpointName ?? cave?.name ?? ''
   )
 }
-export const routeFor = (code: string) =>
-  '#/explore/' + (code === 'journal' ? 'journal' : (fieldFor(code) ? 'bj-shifo/' : 'caves/') + code)
+export const board = (code: string) => ['journal', 'tasks', 'tracks'].includes(code)
+export const routeFor = (code: string, mode = '') =>
+  '#/explore/' +
+  (board(code)
+    ? code
+    : (fieldFor(code) ? 'bj-shifo/' : 'caves/') + code + (['3d', 'align'].includes(mode) ? '/' + mode : ''))
+export const routeMode = (hash: string) =>
+  hash.endsWith('/3d') ? '3d' : hash.endsWith('/align') ? 'align' : ''
 export function readRoute(hash: string) {
-  if (hash === routeFor('journal')) return 'journal'
-  const code = hash.split('/').at(-1) ?? ''
-  return validCode(code) && routeFor(code) === hash ? code : 'A1'
+  const mode = routeMode(hash)
+  const code = hash.split('/').at(mode ? -2 : -1) ?? ''
+  return (board(code) || validCode(code)) && routeFor(code, mode) === hash ? code : 'A1'
 }
 export const refs: Record<string, string> = {
   historical: 'https://s.visitbeijing.com.cn/gallery/6162',

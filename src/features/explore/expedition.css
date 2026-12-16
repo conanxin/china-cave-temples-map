@@ -1,0 +1,395 @@
+.ax .ax-head nav button {
+  padding: 8px 13px;
+  flex: 1 0 auto;
+}
+.ax .ax-surface-controls > div {
+  gap: 5px;
+}
+.ax .ax-surface-controls button {
+  padding: 6px 9px;
+}
+.ax .xa-log {
+  padding-bottom: 13px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.xa-log form {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0 0;
+}
+.xa-log form input {
+  width: 100%;
+}
+.ax .xa-guide {
+  background: #204f46;
+  color: #fcf9eb;
+  padding: 6px 2.5vw;
+  justify-content: center;
+  gap: 16px;
+}
+.ax .xa-guide button {
+  background: none;
+  border: 0;
+  color: #fff8d9;
+  font-size: 13px;
+  padding: 3px;
+}
+.ax .xa-guide button:hover {
+  text-decoration: underline;
+}
+.xa-route-grid,
+.xa-track-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 22px;
+}
+.xa-track-grid {
+  grid-template-columns: 1.3fr 1fr;
+}
+.xa-route-grid article,
+.xa-track-grid article {
+  border: 1px solid var(--line);
+  padding: 18px;
+  min-width: 0;
+  border-radius: 6px;
+  background: #f6f6ee;
+}
+.xa-route-grid article.is-active {
+  border-color: var(--sea);
+  box-shadow: inset 3px 0 var(--sea);
+}
+.xa-route-grid h3 {
+  margin: 8px 0;
+  font-size: 21px;
+}
+.xa-route-grid article > small {
+  display: block;
+  min-height: 50px;
+}
+.ax .xa-step {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 9px 0;
+  border: none;
+  background: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+.ax .xa-step:hover {
+  text-decoration: underline;
+}
+.xa-step b {
+  color: var(--clay);
+  margin-right: 8px;
+}
+.xa-route-grid article > div:last-child {
+  margin-top: 12px;
+}
+.xa-track-grid article:first-child {
+  align-self: start;
+}
+.xa-track-grid .ax-plot {
+  margin: 12px 0;
+}
+.xa-visit {
+  padding: 9px 0;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.ax .xa-visit button:first-child {
+  text-align: left;
+  background: transparent;
+  color: var(--sea);
+  border: 0;
+  font-weight: bold;
+  max-width: 75%;
+}
+.xa-visit p {
+  width: 100%;
+  margin: 0;
+  padding-left: 8px;
+}
+.xa-roam {
+  background: var(--ivory);
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.xa-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 5px;
+}
+.xa-stage canvas {
+  display: block;
+  width: 100%;
+  height: clamp(260px, 30vw, 480px);
+  touch-action: none;
+  cursor: grab;
+}
+.xa-stage canvas:active {
+  cursor: grabbing;
+}
+.xa-cross,
+.xa-readout,
+.xa-compass {
+  position: absolute;
+  pointer-events: none;
+}
+.xa-cross {
+  left: 50%;
+  top: 51%;
+  width: 11px;
+  height: 11px;
+  transform: translate(-50%, -50%);
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #173e33aa;
+}
+.xa-readout,
+.xa-compass,
+.ax .xa-stage button {
+  background: #193e34cc;
+  color: white;
+  border-radius: 5px;
+  line-height: 1.9;
+  font-size: 12px;
+  padding: 3px 9px;
+}
+.xa-readout {
+  bottom: 10px;
+  left: 10px;
+}
+.xa-compass {
+  left: 10px;
+  top: 10px;
+}
+.xa-compass b {
+  display: inline-block;
+  line-height: 1;
+  font-size: 18px;
+}
+.ax .xa-stage button {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  border: 0;
+}
+.xa-pilot {
+  padding: 10px 0;
+}
+.xa-pilot .ax-row {
+  gap: 4px;
+}
+.ax .xa-pilot button {
+  padding: 4px 11px;
+  font-size: 16px;
+}
+.ax .xa-ribbon {
+  padding: 8px 0;
+  margin-bottom: 10px;
+  border-block: 1px solid var(--line);
+}
+.ax .xa-ribbon input,
+.ax .xa-fade input {
+  padding: 0;
+  flex: 1;
+  accent-color: var(--sea);
+}
+.xa-roam label,
+.xa-roam select {
+  font-size: 12px;
+}
+.ax .xa-roam > small {
+  display: block;
+  margin-top: 9px;
+}
+.ax .xa-large {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+  overflow: auto;
+  padding: 15px 3vw;
+}
+.xa-large .xa-stage {
+  flex: 1;
+  min-height: 250px;
+}
+.xa-large .xa-stage canvas {
+  height: 100%;
+}
+.xa-register {
+  margin-top: 12px;
+}
+.ax .xa-register p {
+  margin: 8px 0;
+}
+.xa-register > canvas,
+.xa-intro {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 5px;
+  margin: 10px 0;
+}
+.xa-register .xa-boards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.xa-board {
+  min-width: 0;
+}
+.xa-board > b {
+  color: var(--sea);
+  font-size: 12px;
+}
+.xa-board > div {
+  overflow: auto;
+  max-height: 310px;
+  border: 1px solid var(--line);
+  background: #ebeee1;
+  scrollbar-width: thin;
+}
+.xa-board > div > div {
+  position: relative;
+  cursor: crosshair;
+}
+.xa-board img {
+  width: 100%;
+  display: block;
+}
+.xa-board span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: #a7472b;
+  color: white;
+  pointer-events: none;
+  font: 700 11px/18px monospace;
+  border: 1px solid white;
+  border-radius: 12px;
+  width: 20px;
+  text-align: center;
+}
+.xa-board .is-check {
+  background: var(--sea);
+}
+.xa-board .is-next {
+  background: #282927;
+}
+.xa-stat {
+  padding: 10px;
+  background: #e6eee1;
+  border-left: 3px solid var(--sea);
+  margin: 9px 0;
+}
+.xa-stat small,
+.xa-register > small {
+  display: block;
+  margin: 7px 0;
+}
+.xa-fade {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.xa-pairs {
+  max-height: 191px;
+  overflow-y: auto;
+  margin: 10px 0;
+}
+.xa-pairs > div {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+.xa-pairs button,
+.xa-pairs select {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+@media (max-width: 1110px) {
+  .ax .ax-head nav button {
+    padding: 8px;
+  }
+  .ax .ax-surface-controls button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .ax .xa-pilot button {
+    padding: 5px 9px;
+  }
+}
+@media (max-width: 740px) {
+  .xa-route-grid,
+  .xa-track-grid {
+    grid-template-columns: 1fr;
+  }
+  .ax .xa-guide {
+    gap: 4px;
+    justify-content: space-between;
+    padding: 6px 10px;
+  }
+  .ax .xa-guide strong {
+    font-size: 12px;
+  }
+  .ax .xa-guide button {
+    font-size: 11px;
+    max-width: 77%;
+  }
+  .ax .xa-guide button:last-child {
+    font-size: 18px;
+  }
+  .xa-roam {
+    padding: 6px;
+  }
+  .ax .xa-pilot button {
+    padding: 5px 8px;
+  }
+  .ax .xa-roam .ax-row {
+    gap: 4px;
+  }
+  .ax .xa-roam button,
+  .ax .xa-roam select {
+    padding: 6px 8px;
+  }
+  .ax .xa-pilot button {
+    font-size: 15px;
+  }
+  .xa-register .xa-boards {
+    grid-template-columns: 1fr;
+  }
+  .xa-board > div {
+    max-height: 225px;
+  }
+}
+@media (max-width: 430px) {
+  .ax .ax-head nav button {
+    font-size: 12px;
+    padding: 8px 4px;
+  }
+  .ax .ax-surface-controls button {
+    padding: 6px 5px;
+  }
+  .ax .ax-head nav {
+    width: 100%;
+  }
+  .ax .xa-ribbon button,
+  .ax .xa-ribbon select {
+    font-size: 12px;
+  }
+  .xa-stage canvas {
+    height: 251px;
+  }
+  .ax .xa-pilot button {
+    padding: 5px 7px;
+  }
+}
