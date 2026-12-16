@@ -1,8 +1,12 @@
 # 中国代表性石窟寺互动地图
 
-国博《中国代表性佛教石窟寺分布图》01–112 点的个人研究型数字化网页。当前版本：**v0.33.0**（与 `package.json` 一致）。
+国博《中国代表性佛教石窟寺分布图》01–112 点的个人研究型数字化网页。当前版本：**v0.34.0**（与 `package.json` 一致）。
 
-## 项目进展与发布状态（2026-09-16 核验）
+## 历史地理探索 v0.3
+
+打开 [西山田野](https://china-cave-temples-map.vercel.app/#/explore/bj-shifo/A1) 或 [全国石窟寺](https://china-cave-temples-map.vercel.app/#/explore/caves/07)。探索页可独立运行，不需高德密钥。支持四幅真实地表、两点剖面、历史图试叠、旧照与复拍对读及手记迁移。详见 [使用说明与数据来源](docs/explore-v03.md)。
+
+## 先前发布记录（2026-09-16 核验）
 
 **最新功能代码已推送并合并到 GitHub `main`，且已由 Vercel 部署到 Production。** GitHub 保存代码与审查记录，Vercel 托管运行中的网站。下表是本次文档更新前的功能发布快照；后续状态以 [GitHub Actions](https://github.com/conanxin/china-cave-temples-map/actions) 和 [部署记录](https://github.com/conanxin/china-cave-temples-map/deployments) 为准。
 

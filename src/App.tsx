@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { FilterPanel } from './components/FilterPanel'
 import { SiteDetail } from './components/SiteDetail'
 import { SiteIndex } from './components/SiteIndex'
@@ -8,11 +8,29 @@ import type { SiteFilters } from './data/types'
 import { filterSites } from './features/sites/filterSites'
 import { AmapMap } from './map/AmapMap'
 
+import type { Pilot } from './features/explore/evidenceLayers'
+
+const ExploreWorkspace = lazy(() => import('./features/explore/ExploreWorkspace'))
+const inExplore = () => window.location.hash.startsWith('#/explore')
+
 const emptyFilters: SiteFilters = {
   query: '', regions: [], batches: [], types: [], religions: [], verifiedOnly: false,
 }
 
 export default function App() {
+  const [exploring, setExploring] = useState(inExplore)
+  const [visited, setVisited] = useState(() => !inExplore())
+  const [pilot, setPilot] = useState<Pilot>()
+  useEffect(() => {
+    const update = () => {
+      const active = inExplore()
+      setExploring(active)
+      if (!active) setVisited(true)
+    }
+    window.addEventListener('hashchange', update)
+    return () => window.removeEventListener('hashchange', update)
+  }, [])
+  const leave = useCallback(() => { window.location.hash = '' }, [])
   const [filters, setFilters] = useState<SiteFilters>(emptyFilters)
   const [selectedId, setSelectedId] = useState<number>(1)
   const [mapFocusId, setMapFocusId] = useState<number | undefined>(undefined)
@@ -28,7 +46,12 @@ export default function App() {
   }, [])
 
   return (
-    <main className="app-shell">
+    <>
+    {exploring && <Suspense fallback={<p>正在打开探索地图…</p>}>
+      <ExploreWorkspace pilot={pilot} onPilot={setPilot} onClose={leave} />
+    </Suspense>}
+    {visited && <main className="app-shell" inert={exploring}
+      style={exploring ? {position:'fixed',inset:0,visibility:'hidden'} : undefined}>
       <header className="masthead">
         <div>
           <div className="eyebrow">NATIONAL MUSEUM WALL MAP · DIGITAL RESEARCH EDITION</div>
@@ -36,6 +59,7 @@ export default function App() {
           <p>国博展墙 01–112 点数字化研究版 · 高德地图工作台</p>
         </div>
         <div className="masthead-actions">
+          <button type="button" onClick={() => { window.location.hash = '/explore' }}>历史地理探索</button>
           <button type="button" onClick={() => setGeorefOpen(true)}>配准工作台</button>
         </div>
         <div className="masthead-stats">
@@ -68,6 +92,7 @@ export default function App() {
         <span>数据原则：不以行政区中心伪装遗址坐标。</span>
         <span>保护范围只有在取得可核验几何后才绘制；文字四至不会被伪造成精确 Polygon。</span>
       </footer>
-    </main>
+    </main>}
+    </>
   )
 }

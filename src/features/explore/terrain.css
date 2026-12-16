@@ -1,0 +1,207 @@
+.ax-surface-controls {
+  margin: 8px 0 12px;
+}
+.ax-surface {
+  border: 1px solid #aebeab;
+  border-radius: 6px;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #ccdbbc;
+}
+.ax-surface canvas,
+.ax-surface img,
+.ax-sectionline {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.ax-surface canvas {
+  cursor: crosshair;
+}
+.ax-surface img {
+  object-fit: contain;
+}
+.ax-surface img,
+.ax-sectionline,
+.ax-surface span {
+  pointer-events: none;
+}
+.ax-terrain-pin {
+  position: absolute;
+  background: #133c34;
+  box-shadow: 0 0 0 1px white;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.ax-terrain-pin .ax-terrain-badge {
+  position: absolute;
+  transform: translate(-50%, 6px);
+  left: 50%;
+  border-radius: 3px;
+  padding: 1px 5px;
+  font-weight: bold;
+  font-size: 12px;
+  border: 1px solid #fff;
+  color: #1b4439;
+}
+.ax-terrain-pin .ax-A1 {
+  transform: translate(4px, 5px);
+}
+.ax-terrain-pin .ax-A2 {
+  transform: translate(calc(-100% - 4px), -100%);
+}
+.ax-arrow,
+.ax-ruler,
+.ax-area,
+.ax-trial {
+  position: absolute;
+  color: #153c32;
+  text-shadow:
+    0 0 3px white,
+    0 0 6px white;
+  font-size: 12px;
+  font-weight: 700;
+}
+.ax-arrow {
+  right: 12px;
+  top: 12px;
+  text-align: center;
+  line-height: 1.15;
+}
+.ax-ruler {
+  left: 15px;
+  bottom: 14px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.ax-ruler:after {
+  content: '';
+  display: block;
+  border: solid #193c33;
+  border-width: 0 2px 2px;
+  height: 4px;
+}
+.ax-area {
+  right: 14px;
+  bottom: 11px;
+  font-size: 12px;
+  letter-spacing: 0.07em;
+}
+.ax-trial {
+  left: 12px;
+  top: 12px;
+  color: var(--clay);
+  background: white;
+  padding: 2px 7px;
+}
+.ax-levels {
+  font-size: 12px;
+  color: var(--fine);
+  padding: 7px 0;
+}
+.ax-levels i {
+  display: inline-block;
+  width: clamp(53px, 7vw, 135px);
+  height: 8px;
+  background: linear-gradient(90deg, #bdd4be, #7fa68b, #c4c08e, #d7ad7a, #fbefcd);
+  border-radius: 2px;
+}
+.ax-levels label {
+  cursor: pointer;
+}
+.ax-levels input {
+  vertical-align: -2px;
+  accent-color: var(--sea);
+}
+.ax-sample {
+  font-size: 13px;
+  padding: 7px 0;
+  border-block: 1px solid var(--line);
+}
+.ax-sample button,
+.ax-profile button,
+.ax-atlas-jumps button {
+  padding: 4px 7px;
+}
+.ax-profile {
+  background: #faf9f2;
+  padding: 8px;
+  margin: 5px 0;
+}
+.ax-terrain details {
+  font-size: 13px;
+}
+.ax-terrain details summary {
+  padding: 5px 0;
+}
+.ax-overlay label {
+  display: grid;
+  grid-template-columns: 48px 1fr 55px;
+  align-items: center;
+  padding: 4px 0;
+}
+.ax-overlay input[type='range'],
+.ax-compare input {
+  width: 100%;
+  padding: 0;
+  accent-color: var(--sea);
+}
+.ax-overlay output {
+  text-align: right;
+}
+.ax-atlas-jumps {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin: 15px 0;
+}
+.ax-photos small {
+  display: block;
+}
+.ax-photos label {
+  font-size: 13px;
+}
+.ax-photos .ax-row {
+  margin: 5px 0;
+}
+.ax-compare > div {
+  position: relative;
+  aspect-ratio: 4/3;
+  background: #e8ede3;
+}
+.ax-compare img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ax-compare i {
+  position: absolute;
+  inset-block: 0;
+  border-left: 2px solid white;
+  box-shadow: 0 0 3px #000;
+}
+@media (max-width: 520px) {
+  .ax-levels,
+  .ax-levels small {
+    font-size: 11px;
+  }
+  .ax-levels small {
+    letter-spacing: -0.04em;
+  }
+  .ax-sample,
+  .ax-sample button {
+    font-size: 12px;
+  }
+  .ax-area {
+    font-size: 10px;
+  }
+  .ax-atlas-jumps {
+    gap: 4px;
+  }
+}

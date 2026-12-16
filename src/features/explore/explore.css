@@ -1,0 +1,633 @@
+.ax {
+  --sea: #18584f;
+  --clay: #a14527;
+  --ink: #203b36;
+  --fine: #5b7068;
+  --line: #d6d9cd;
+  --ivory: #fcfbf5;
+  --song: Georgia, 'Songti SC', 'Noto Serif CJK SC', SimSun, serif;
+  color: var(--ink);
+  background: #f3f3eb;
+  font:
+    14px/1.66 system-ui,
+    'Microsoft Yahei',
+    sans-serif;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.ax * {
+  box-sizing: border-box;
+}
+.ax h1,
+.ax h2,
+.ax h3,
+.ax p {
+  margin: 0;
+}
+.ax h1,
+.ax h2,
+.ax h3 {
+  font-family: var(--song);
+  line-height: 1.45;
+}
+.ax h1 {
+  font-size: 23px;
+  letter-spacing: 0.05em;
+}
+.ax h2 {
+  font-size: clamp(24px, 2.25vw, 36px);
+  letter-spacing: 0.02em;
+  margin: 3px 0 13px;
+}
+.ax h3 {
+  font-size: 18px;
+}
+.ax p {
+  margin: 10px 0;
+  line-height: 1.85;
+}
+.ax small,
+.ax-legend {
+  color: var(--fine);
+  font-size: 12px;
+}
+.ax a {
+  color: var(--sea);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: #93aaa1;
+}
+.ax a:hover {
+  color: var(--clay);
+}
+.ax button,
+.ax input,
+.ax textarea,
+.ax select {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--line);
+  background: var(--ivory);
+  border-radius: 5px;
+  padding: 6px 10px;
+  max-width: 100%;
+  min-width: 0;
+}
+.ax button,
+.ax select {
+  cursor: pointer;
+  font-size: 13px;
+}
+.ax button:hover,
+.ax summary:hover {
+  color: var(--sea);
+  background: #e4ebe2;
+}
+.ax button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ax :focus-visible {
+  outline: 2px solid #b2613d;
+  outline-offset: 2px;
+}
+.ax button[aria-pressed='true'],
+.ax button.ax-primary {
+  background: var(--sea);
+  color: white;
+  border-color: var(--sea);
+}
+.ax summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 7px 0;
+  color: var(--sea);
+}
+.ax .ax-head {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  min-height: 88px;
+  background: var(--ivory);
+  border-bottom: 1px solid var(--line);
+  padding: 14px 2.3vw;
+}
+.ax-logo,
+.ax-row,
+.ax-actions,
+.ax-head nav,
+.ax-switch,
+.ax-mobile,
+.ax-tools {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ax-row {
+  flex-wrap: wrap;
+}
+.ax-spread {
+  justify-content: space-between;
+}
+.ax-logo {
+  gap: 13px;
+}
+.ax-logo svg {
+  width: 44px;
+  height: 44px;
+}
+.ax-logo small {
+  letter-spacing: 0.14em;
+  font-size: 11px;
+}
+.ax-actions {
+  justify-content: flex-end;
+}
+.ax-actions small {
+  color: var(--sea);
+  letter-spacing: 0.12em;
+}
+.ax-head nav {
+  gap: 0;
+  padding: 4px;
+  background: #ebece3;
+  border-radius: 7px;
+}
+.ax-head nav button,
+.ax-switch button,
+.ax-mobile button {
+  border: none;
+  flex: 1;
+  background: transparent;
+  padding: 8px 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.ax-body {
+  display: grid;
+  grid-template-columns: clamp(214px, 18.4vw, 310px) minmax(0, 1fr) clamp(315px, 28vw, 436px);
+  flex: 1;
+  min-height: 0;
+}
+.ax-index,
+.ax-side,
+.ax-map,
+.ax-book {
+  min-width: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #bfcbc1 transparent;
+}
+.ax-index {
+  background: #f8f8f0;
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.ax-switch,
+.ax-search {
+  padding: 18px 16px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.ax-switch button {
+  border: 1px solid var(--line);
+}
+.ax-search input {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.ax-list {
+  overflow-y: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #c8ccc0 transparent;
+  padding: 0 8px 25px;
+}
+.ax-sub,
+.ax-meta {
+  font: 600 12px/1.7 system-ui;
+  letter-spacing: 0.1em;
+  color: var(--clay);
+}
+.ax-list .ax-sub {
+  padding: 17px 10px 6px;
+  font-size: 11px;
+}
+.ax .ax-rowbtn,
+.ax .ax-q {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 9px;
+  background: transparent;
+  text-align: left;
+  border: 0;
+  border-radius: 3px;
+}
+.ax .ax-rowbtn:hover,
+.ax .ax-q:hover {
+  background: #eeeede;
+}
+.ax .ax-rowbtn[aria-current='true'],
+.ax .ax-q[aria-current='true'] {
+  box-shadow: inset 3px 0 var(--clay);
+  background: #e6ebe0;
+}
+.ax-rowbtn .ax-num,
+.ax-q b {
+  color: var(--clay);
+  font:
+    600 13px/1.6 ui-monospace,
+    monospace;
+  min-width: 32px;
+}
+.ax-rowbtn b,
+.ax-rowbtn small {
+  display: block;
+}
+.ax-rowbtn b {
+  font-size: 14px;
+}
+.ax-rowbtn i {
+  margin-left: auto;
+  color: var(--clay);
+  font-size: 10px;
+}
+.ax-list p {
+  padding: 10px;
+}
+.ax-map,
+.ax-side {
+  padding: clamp(18px, 2vw, 40px);
+  overflow-y: auto;
+}
+.ax-side {
+  background: var(--ivory);
+  border-left: 1px solid var(--line);
+}
+.ax-side h2 {
+  font-size: clamp(24px, 2vw, 32px);
+}
+.ax-side p {
+  color: #425851;
+}
+.ax-dates {
+  min-height: 36px;
+  margin-bottom: 14px;
+  gap: 5px;
+}
+.ax-dates button {
+  padding: 5px 10px;
+}
+.ax-plot,
+.ax-no-map {
+  position: relative;
+  border: 1px solid #b2c5b9;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #e4ece2;
+}
+.ax-no-map {
+  text-align: center;
+  padding: 72px 20px;
+}
+.ax-no-map p {
+  max-width: 350px;
+  margin: 16px auto;
+}
+.ax-plot svg {
+  display: block;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.ax-plot svg:active {
+  cursor: grabbing;
+}
+.ax-tools {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  gap: 3px;
+}
+.ax-tools button {
+  min-width: 33px;
+  padding: 5px 8px;
+  box-shadow: 0 1px 3px #27432b14;
+}
+.ax-pin {
+  color: #1c5d51;
+  cursor: pointer;
+  font-family: ui-monospace, monospace;
+  font-weight: bold;
+}
+.ax-pin.is-on,
+.ax-pin:hover,
+.ax-pin:focus {
+  color: #ac4225;
+}
+.ax-svglabel {
+  font: 600 13px system-ui;
+  fill: currentColor;
+  stroke: #e4ece2;
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+.ax-legend {
+  margin: 7px 0 15px;
+}
+.ax-evidence,
+.ax-compose,
+.ax-next,
+.ax-entry,
+.ax-photos {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 14px;
+}
+.ax-evidence details {
+  border-bottom: 1px solid var(--line);
+  padding: 5px 0;
+}
+.ax-coords {
+  font:
+    14px ui-monospace,
+    monospace;
+  color: var(--fine);
+}
+.ax-dist,
+.ax-pair,
+.ax-fields {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ax-dist {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ax-dist button,
+.ax-pair button,
+.ax-pair b {
+  text-align: left;
+  background: #fbfbf5;
+  padding: 9px 12px;
+}
+.ax-dist strong,
+.ax-pair strong {
+  font:
+    600 24px/1.3 Georgia,
+    serif;
+  display: block;
+  margin-top: 2px;
+}
+.ax-dist em {
+  font-size: 14px;
+  font-style: normal;
+}
+.ax-dist button[aria-pressed='true'] small {
+  color: #dfefeb;
+}
+.ax-links {
+  gap: 9px 15px;
+  font-size: 13px;
+}
+.ax-members {
+  margin: 10px 0;
+}
+.ax-next button {
+  background: transparent;
+  border: none;
+  width: 100%;
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 7px 0;
+  font-weight: 600;
+}
+.ax-next button small {
+  white-space: nowrap;
+  font-weight: 400;
+}
+.ax .ax-compose textarea {
+  width: 100%;
+  resize: vertical;
+  margin: 10px 0 5px;
+  background: white;
+}
+.ax-fields label,
+.ax-fields input,
+.ax-fields select {
+  display: block;
+  width: 100%;
+  font-size: 13px;
+}
+.ax-fields label {
+  color: var(--fine);
+}
+.ax-fields input,
+.ax-fields select {
+  margin-top: 4px;
+  background: white;
+  color: var(--ink);
+}
+.ax-photos {
+  padding-top: 5px;
+}
+.ax-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(50% - 4px);
+  margin: 4px 0 10px;
+  padding: 6px;
+  border: 1px dashed #afbdb1;
+  text-align: center;
+}
+.ax-photo img {
+  max-width: 100%;
+  max-height: 300px;
+}
+.ax-photo span {
+  padding: 16px 0;
+}
+.ax-photo input {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.ax-photo:focus-within {
+  outline: 2px solid var(--sea);
+}
+.ax-mobile,
+.ax .ax-peek {
+  display: none;
+}
+.ax-book {
+  width: min(930px, 96%);
+  margin: 22px auto;
+  padding: clamp(16px, 3vw, 40px);
+  background: var(--ivory);
+  overflow-y: auto;
+}
+.ax-entry p {
+  white-space: pre-wrap;
+}
+.ax-entry button {
+  margin-top: 9px;
+}
+.ax-toast {
+  position: fixed;
+  z-index: 8;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 95%;
+  color: white;
+  background: #1d514a;
+  border-radius: 6px;
+  box-shadow: 0 3px 16px #15453224;
+  padding: 9px 18px;
+  pointer-events: none;
+}
+@media (min-width: 921px) {
+  .ax {
+    height: 100dvh;
+    overflow: hidden;
+  }
+}
+@media (max-width: 1100px) {
+  .ax .ax-head {
+    padding: 12px;
+  }
+  .ax-actions button,
+  .ax-head nav button {
+    padding: 7px;
+    font-size: 13px;
+  }
+  .ax-logo {
+    gap: 6px;
+  }
+  .ax-logo h1 {
+    font-size: 19px;
+  }
+  .ax-logo svg {
+    width: 36px;
+  }
+  .ax-dates button {
+    padding: 5px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 920px) {
+  .ax .ax-head {
+    grid-template-columns: 1fr auto;
+    gap: 9px;
+  }
+  .ax-head nav {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .ax-head nav button {
+    padding: 8px;
+  }
+  .ax-actions small,
+  .ax-logo small {
+    display: none;
+  }
+  .ax-body {
+    display: block;
+  }
+  .ax-mobile {
+    display: flex;
+    padding: 5px 10px;
+    border-bottom: 1px solid var(--line);
+    background: #fcfbf5;
+  }
+  .ax-mobile button {
+    padding: 7px;
+    font-size: 13px;
+  }
+  .ax-index,
+  .ax-side,
+  .ax-map {
+    display: none;
+    overflow: visible;
+  }
+  .ax[data-pane='图面'] .ax-map,
+  .ax[data-pane='详情'] .ax-side,
+  .ax[data-pane='索引'] .ax-index {
+    display: block;
+  }
+  .ax .ax-peek {
+    display: block;
+    width: 100%;
+    border-color: var(--sea);
+    color: var(--sea);
+    padding: 10px;
+    font-weight: bold;
+  }
+  .ax-side,
+  .ax-map {
+    padding: 16px;
+  }
+  .ax-map h2 {
+    margin: 3px 0 8px;
+  }
+  .ax-list {
+    overflow: visible;
+  }
+  .ax-dates {
+    margin-bottom: 8px;
+    gap: 4px;
+  }
+  .ax-dates button {
+    flex: auto;
+    padding: 6px 3px;
+    font-size: 12px;
+  }
+  .ax-dist button {
+    padding: 7px;
+  }
+  .ax-actions button {
+    font-size: 12px;
+    padding: 5px;
+  }
+  .ax .ax-search input,
+  .ax .ax-fields input,
+  .ax .ax-compose textarea {
+    font-size: 16px;
+  }
+}
+@media (max-width: 430px) {
+  .ax-logo svg {
+    width: 29px;
+    height: 29px;
+  }
+  .ax-logo h1 {
+    font-size: 16px;
+    letter-spacing: 0;
+  }
+  .ax-actions {
+    gap: 3px;
+  }
+  .ax .ax-head {
+    padding: 10px;
+    gap: 7px;
+  }
+  .ax .ax-map {
+    padding: 13px;
+  }
+  .ax .ax-actions button {
+    font-size: 11px;
+  }
+}
