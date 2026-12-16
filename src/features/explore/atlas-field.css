@@ -1,0 +1,324 @@
+.ax .af-layers {
+  margin: 10px 0;
+}
+.ax .af-layers button,
+.ax .af-layers select {
+  font-size: 12px;
+  min-height: 32px;
+  padding: 5px 8px;
+}
+.af-layers .af-switch {
+  gap: 0;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.ax .af-switch button {
+  border-radius: 0;
+  border: 0;
+}
+.af-layers .ax-row {
+  gap: 5px;
+}
+.ax .af-layers select {
+  max-width: 130px;
+  text-overflow: ellipsis;
+}
+.af-layers small {
+  font-size: 12px;
+  display: block;
+  margin: 4px 0;
+}
+.af-mix {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  margin: 4px 0;
+}
+.af-mix input {
+  flex: 1;
+  min-width: 20px;
+  accent-color: var(--sea);
+}
+.af-hist summary,
+.af-book summary {
+  font-size: 13px;
+  color: var(--sea);
+  cursor: pointer;
+}
+.af-hist > div {
+  position: relative;
+  width: 100%;
+}
+.af-hist img {
+  display: block;
+  width: 100%;
+}
+.af-hist i {
+  position: absolute;
+  left: 35.6%;
+  top: 53.7%;
+  width: 16.1%;
+  height: 17.1%;
+  border: 2px solid #ba412a;
+  box-shadow: 0 0 0 1px #fffae3;
+}
+.af-hist p,
+.af-book p {
+  font-size: 13px;
+  margin: 8px 0;
+  color: var(--fine);
+}
+.af-fog {
+  margin-top: 5px;
+  font-size: 13px;
+}
+.ax .af-fog input {
+  accent-color: var(--sea);
+  vertical-align: middle;
+}
+.ax .af-book {
+  width: min(1090px, 96%);
+  padding: 0 0 26px;
+  margin: 16px auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.af-hero {
+  padding: 25px 4%;
+  background-size: cover;
+  background-position: center;
+  color: #f9f6e7;
+  letter-spacing: 0.15em;
+  font-size: 11px;
+}
+.ax .af-hero h2 {
+  color: #fffae7;
+  font-size: 32px;
+  letter-spacing: 0.07em;
+  line-height: 1.65;
+  margin: 5px 0 8px;
+}
+.af-totals,
+.af-measures {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px 4%;
+  letter-spacing: 0;
+}
+.af-totals span,
+.af-measures span {
+  font-size: 12px;
+}
+.af-totals b,
+.af-measures b {
+  display: block;
+  font:
+    600 21px/1.4 Georgia,
+    serif;
+}
+.af-totals b {
+  color: #ffe7b7;
+  font-size: 25px;
+}
+.af-rec {
+  padding: 16px 4%;
+  background: #e6ede1;
+}
+.af-rec p:last-child {
+  margin-bottom: 0;
+}
+.ax .af-rec button,
+.ax .af-card button,
+.ax .af-log button {
+  font-size: 13px;
+  padding: 6px 10px;
+}
+.af-columns {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  align-items: start;
+  gap: 24px;
+  margin: 22px 4%;
+}
+.af-columns > * {
+  min-width: 0;
+}
+.ax .af-book h3 {
+  font-size: 21px;
+  margin: 0 0 6px;
+  line-height: 1.45;
+}
+.af-log input[type='search'] {
+  width: 100%;
+  margin: 10px 0;
+}
+.af-log .ax-row {
+  gap: 4px;
+}
+.af-list {
+  max-height: 435px;
+  overflow: auto;
+  margin-top: 12px;
+  scrollbar-width: thin;
+}
+.ax .af-list .af-row {
+  width: 100%;
+  border: none;
+  border-top: 1px solid var(--line);
+  display: grid;
+  text-align: left;
+  gap: 2px;
+  padding: 12px;
+  white-space: normal;
+}
+.ax .af-row span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-weight: 400;
+}
+.ax .af-row[aria-pressed='true'] small {
+  color: #efecdc;
+}
+.af-place {
+  padding-top: 10px;
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.af-card {
+  padding: 19px;
+  background: #f6f5ec;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+}
+.ax .af-card h3 {
+  margin: 12px 0 10px;
+}
+.af-welcome {
+  padding: clamp(16px, 3.5vw, 36px);
+}
+.af-welcome .ax-row {
+  margin: 22px 0 12px;
+}
+.af-book details {
+  margin: 0 4%;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.af-sketch {
+  display: block;
+  width: 100%;
+  background-color: #143f3b;
+  background-image:
+    linear-gradient(#efedd312 1px, transparent 1px), linear-gradient(90deg, #efedd312 1px, transparent 1px);
+  background-size: 23px 23px;
+  border-radius: 8px;
+}
+.af-measures {
+  justify-content: space-between;
+  margin: 12px 0 9px;
+  color: var(--sea);
+}
+.af-card input {
+  min-width: 0;
+  max-width: 100%;
+}
+.af-live {
+  background: #ffe8c4;
+  color: #81401d;
+  justify-content: center;
+  padding: 6px;
+}
+.ax .af-live button {
+  font-size: 12px;
+  padding: 3px 8px;
+}
+.ax .af-rec .af-msg {
+  color: #984222;
+}
+@media (max-width: 1170px) {
+  .ax .ax-head nav button {
+    padding: 7px 8px;
+  }
+  .ax .ax-head {
+    gap: 8px;
+  }
+}
+@media (max-width: 970px) {
+  .ax .ax-head nav button {
+    padding: 7px 5px;
+  }
+}
+@media (max-width: 740px) {
+  .af-columns {
+    grid-template-columns: 100%;
+    gap: 18px;
+  }
+  .af-log {
+    order: 2;
+  }
+  .af-card {
+    padding: 14px;
+  }
+  .ax .af-book {
+    margin-top: 8px;
+  }
+  .af-hero {
+    padding: 17px 5%;
+  }
+  .af-totals b {
+    font-size: 19px;
+  }
+  .af-measures b {
+    font-size: 16px;
+  }
+  .af-totals {
+    justify-content: space-between;
+  }
+  .ax .af-hero h2 {
+    font-size: 26px;
+  }
+  .ax .af-book h3 {
+    font-size: 19px;
+  }
+  .ax .af-layers button,
+  .ax .af-layers select {
+    padding: 5px 7px;
+  }
+  .ax .af-layers select {
+    max-width: 108px;
+  }
+}
+@media (max-width: 450px) {
+  .ax .ax-head nav button {
+    padding: 8px 3px;
+    font-size: 12px;
+  }
+  .af-totals b {
+    font-size: 17px;
+  }
+  .ax .af-log button {
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 352px) {
+  .ax .ax-head nav button {
+    font-size: 11px;
+    padding: 8px 2px;
+  }
+  .ax .af-layers select {
+    max-width: 98px;
+  }
+  .ax .af-rec button {
+    padding: 5px 7px;
+  }
+}
+.af-transfer {
+  margin: 0 4% 20px;
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+}

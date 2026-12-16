@@ -90,14 +90,15 @@ export const titleFor = (code: string) => {
     fieldFor(code)?.[1] ?? cave?.points.find((p) => p.markerLabel === code)?.subpointName ?? cave?.name ?? ''
   )
 }
-export const board = (code: string) => ['journal', 'tasks', 'tracks'].includes(code)
+export const board = (code: string) => ['journal', 'tasks', 'tracks', 'archive'].includes(code)
 export const routeFor = (code: string, mode = '') =>
   '#/explore/' +
   (board(code)
     ? code
-    : (fieldFor(code) ? 'bj-shifo/' : 'caves/') + code + (['3d', 'align'].includes(mode) ? '/' + mode : ''))
-export const routeMode = (hash: string) =>
-  hash.endsWith('/3d') ? '3d' : hash.endsWith('/align') ? 'align' : ''
+    : (fieldFor(code) ? 'bj-shifo/' : 'caves/') +
+      code +
+      (['3d', 'align', 'sat', '1957', 'replay'].includes(mode) ? '/' + mode : ''))
+export const routeMode = (hash: string) => hash.match(/\/(3d|align|sat|1957|replay)$/)?.[1] ?? ''
 export function readRoute(hash: string) {
   const mode = routeMode(hash)
   const code = hash.split('/').at(mode ? -2 : -1) ?? ''
