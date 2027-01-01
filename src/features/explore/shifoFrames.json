@@ -1,0 +1,146 @@
+[
+  {
+    "id": "DS1101-1069DA102",
+    "url": "https://earthexplorer.usgs.gov/scene/metadata/full/5e839febdccb64b3/DS1101-1069DA102/",
+    "date": "1967/09/20",
+    "corners": [
+      [
+        114.479,
+        39.894
+      ],
+      [
+        117.428,
+        40.325
+      ],
+      [
+        117.421,
+        40.133
+      ],
+      [
+        114.57,
+        39.72
+      ]
+    ],
+    "browse": "https://ims.cr.usgs.gov/browse/DIT/1101-1/069D/A/DS1101-1069DA102.jpg"
+  },
+  {
+    "id": "DS1101-1069DA103",
+    "url": "https://earthexplorer.usgs.gov/scene/metadata/full/5e839febdccb64b3/DS1101-1069DA103/",
+    "date": "1967/09/20",
+    "corners": [
+      [
+        114.513,
+        39.761
+      ],
+      [
+        117.455,
+        40.19
+      ],
+      [
+        117.447,
+        39.998
+      ],
+      [
+        114.605,
+        39.587
+      ]
+    ],
+    "browse": "https://ims.cr.usgs.gov/browse/DIT/1101-1/069D/A/DS1101-1069DA103.jpg"
+  },
+  {
+    "id": "DS1101-1069DA104",
+    "url": "https://earthexplorer.usgs.gov/scene/metadata/full/5e839febdccb64b3/DS1101-1069DA104/",
+    "date": "1967/09/20",
+    "corners": [
+      [
+        114.55,
+        39.626
+      ],
+      [
+        117.483,
+        40.054
+      ],
+      [
+        117.475,
+        39.862
+      ],
+      [
+        114.641,
+        39.452
+      ]
+    ],
+    "browse": "https://ims.cr.usgs.gov/browse/DIT/1101-1/069D/A/DS1101-1069DA104.jpg"
+  },
+  {
+    "id": "DS1101-1069DF096",
+    "url": "https://earthexplorer.usgs.gov/scene/metadata/full/5e839febdccb64b3/DS1101-1069DF096/",
+    "date": "1967/09/20",
+    "corners": [
+      [
+        114.517,
+        39.869
+      ],
+      [
+        117.389,
+        40.282
+      ],
+      [
+        117.479,
+        40.102
+      ],
+      [
+        114.52,
+        39.679
+      ]
+    ],
+    "browse": "https://ims.cr.usgs.gov/browse/DIT/1101-1/069D/F/DS1101-1069DF096.jpg"
+  },
+  {
+    "id": "DS1101-1069DF097",
+    "url": "https://earthexplorer.usgs.gov/scene/metadata/full/5e839febdccb64b3/DS1101-1069DF097/",
+    "date": "1967/09/20",
+    "corners": [
+      [
+        114.552,
+        39.735
+      ],
+      [
+        117.417,
+        40.146
+      ],
+      [
+        117.507,
+        39.967
+      ],
+      [
+        114.556,
+        39.546
+      ]
+    ],
+    "browse": "https://ims.cr.usgs.gov/browse/DIT/1101-1/069D/F/DS1101-1069DF097.jpg"
+  },
+  {
+    "id": "DS1101-1069DF098",
+    "url": "https://earthexplorer.usgs.gov/scene/metadata/full/5e839febdccb64b3/DS1101-1069DF098/",
+    "date": "1967/09/20",
+    "corners": [
+      [
+        114.588,
+        39.601
+      ],
+      [
+        117.444,
+        40.011
+      ],
+      [
+        117.534,
+        39.832
+      ],
+      [
+        114.591,
+        39.412
+      ]
+    ],
+    "browse": "https://ims.cr.usgs.gov/browse/DIT/1101-1/069D/F/DS1101-1069DF098.jpg"
+  }
+]

@@ -4,7 +4,7 @@ import { ground, model } from './villageModel.ts'
 import { type View, type Site, type Epoch, frame, bridgeRise, clamp, buildings } from './village.ts'
 
 type WalkSource = {
-  walk?: () => { height: number; fov: number }
+  walk?: () => { height: number; fov: number; light: number }
   marker: () => { x: number; z: number; lift: number; label: HTMLSpanElement } | null
   model: (era: Epoch, hyp: boolean) => { positions: number[]; colors: number[]; finishes?: number[] }
   pose: (view: View) => { x: number; z: number; yaw: number }
@@ -39,7 +39,15 @@ export function renderVillage(canvas: HTMLCanvasElement, source?: WalkSource) {
   const sun = new T.DirectionalLight('#fff1d3', 2.05)
   sun.castShadow = true
   sun.shadow.mapSize.setScalar(software ? 1024 : 2048)
-  const reach = source?.walk ? 58 : 166
+  const reach = source?.walk ? 43 : 166
+  let lighting = -1
+  const daylight = new T.HemisphereLight('#f6fcff', '#e3c3a1', 1.92)
+  // Three illustrative winter sun angles. x east, z south. No photo-time inference.
+  const winter = [
+    { dir: [176, 127, 212], sky: '#b3cfda', sun: '#ffe6be', power: 2.27, fill: 1.63 },
+    { dir: [0, 168, 262], sky: '#c4d7e1', sun: '#fff1d6', power: 2.38, fill: 1.82 },
+    { dir: [-209, 83, 179], sky: '#ebcbab', sun: '#ffba79', power: 2.65, fill: 1.21 },
+  ]
   Object.assign(sun.shadow.camera, {
     left: -reach,
     right: reach,
@@ -49,9 +57,9 @@ export function renderVillage(canvas: HTMLCanvasElement, source?: WalkSource) {
     far: 720,
   })
   sun.shadow.camera.updateProjectionMatrix()
-  sun.shadow.normalBias = source ? 0.32 : 0.12
-  sun.shadow.bias = source ? -0.00086 : -0.00018
-  scene.add(land, new T.HemisphereLight('#f6fcff', '#e3c3a1', 1.92), sun, sun.target)
+  sun.shadow.normalBias = source?.walk ? 0.039 : source ? 0.32 : 0.12
+  sun.shadow.bias = source?.walk ? -0.000085 : source ? -0.00086 : -0.00018
+  scene.add(land, daylight, sun, sun.target)
   let key = ''
   let fence: WebGLSync | null = null,
     queued = 0
@@ -98,6 +106,18 @@ export function renderVillage(canvas: HTMLCanvasElement, source?: WalkSource) {
     const p = source ? source.pose(v) : frame(site, v.d, 0, v.eye ? 7 : 18)
     const high = (x: number, z: number) => (source ? source.elevation(x, z) : ground(site, x, z))
     const y = high(p.x, p.z)
+    const light = source?.walk?.().light
+    const hour = light === undefined ? null : winter[light]
+    if (hour && light !== undefined && lighting !== light) {
+      lighting = light
+      sky.set(hour.sky)
+      scene.fog!.color.copy(sky)
+      daylight.intensity = hour.fill
+      sun.color.set(hour.sun)
+      sun.intensity = hour.power
+      if (gpu) gpu.shadowMap.needsUpdate = true
+      canvas.dataset.light = String(light)
+    }
     if (
       source &&
       gpu &&
@@ -106,7 +126,8 @@ export function renderVillage(canvas: HTMLCanvasElement, source?: WalkSource) {
       anchorX = p.x
       anchorZ = p.z
       sun.target.position.set(p.x, y, p.z)
-      sun.position.set(p.x - 162, y + 268, p.z + 143)
+      const [sx, sy, sz] = hour?.dir ?? [-162, 268, 143]
+      sun.position.set(p.x + sx, y + sy, p.z + sz)
       gpu.shadowMap.needsUpdate = true
     }
     const yaw = p.yaw + v.yaw
