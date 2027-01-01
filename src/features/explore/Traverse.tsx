@@ -24,7 +24,9 @@ import {
   stride,
 } from './trail'
 import { clamp } from './flight'
-import { useSurface, ViewMap } from './ViewMap'
+import { ViewMap } from './ViewMap'
+import { SceneBar, ScenePanel, useScenes } from './SceneLayers'
+import './scenes.css'
 import { drawEye } from './footView'
 import { NearTasks, useArrivals } from './NearTasks'
 
@@ -136,6 +138,9 @@ export function Traverse(props: Props) {
               </option>
             ))}
           </select>
+          <button className="ax-primary" onClick={() => props.go('pano')}>
+            全景漫游 ↗
+          </button>
           <button onClick={() => props.go('roads')}>古道史料</button>
           <button onClick={() => props.go('archive')}>导入 GPX</button>
         </div>
@@ -166,7 +171,7 @@ type Detail = Props & {
   all: ReturnType<typeof spots>
 }
 function Ground({
-  g,
+  g: base,
   region,
   walk,
   placed,
@@ -179,6 +184,11 @@ function Ground({
   items,
   append,
 }: Detail) {
+  const [height, rise] = useState(1.7),
+    [speed, pace] = useState(6),
+    [style, layer] = useState('影像')
+  const surface = useScenes(base, region, style)
+  const { g, texture } = surface
   const paths = useMemo(() => linesFor(g, region, walk.walks), [g, region, walk.walks])
   const [choice, choose] = useState('')
   const line = paths.find((l) => l.id === choice) ?? paths[0]
@@ -193,15 +203,13 @@ function Ground({
           pitch: -5,
         }),
   )
-  const [height, rise] = useState(1.7),
-    [speed, pace] = useState(6),
-    [style, layer] = useState('影像')
+
   const [veil, opacity] = useState(0),
     [guide, trace] = useState(true)
   const [moving, active] = useState(false)
   const [wide, expand] = useState(false)
   const padStarted = useRef(0)
-  const texture = useSurface(g, region, style)
+
   const scene = useRef<HTMLCanvasElement>(null),
     drag = useRef<{ x: number; y: number } | undefined>(undefined)
   const held = useRef(new Set<string>())
@@ -214,11 +222,11 @@ function Ground({
   const current = selected ?? close[0]?.p
   const nearPhoto = usePhoto(current?.file)
   const [aspect, resize] = useState(1.85)
-  const focus = (p: XY, yaw = pose.yaw) => set(fresh({ ...p, yaw, pitch: 0 }))
+  const focus = (p: XY, yaw = pose.yaw, pitch = 0) => set(fresh({ ...p, yaw, pitch }))
   useEffect(() => {
     opacity(selected ? 38 : 0)
-    if (selected?.position) set(fresh(asPose(g, selected.position)))
-  }, [selected, g])
+    if (selected?.position) set(fresh(asPose(base, selected.position)))
+  }, [selected, base])
   useEffect(() => {
     const el = scene.current!
     const observer = new ResizeObserver(() => {
@@ -235,7 +243,7 @@ function Ground({
     el.width = w
     el.height = Math.max(1, Math.round(w / aspect))
     const ctx = el.getContext('2d')!
-    const project = drawEye(ctx, g, texture, pose, height, guide ? line : undefined)
+    const project = drawEye(ctx, g, texture, pose, height, guide ? line : undefined, surface.scenery)
     if (guide) {
       const marks = [
         ...targets.map((t) => ({ p: pointIn(g, t), label: t.code === 'H2a' ? '◇' : t.code })),
@@ -256,7 +264,7 @@ function Ground({
         ctx.fillRect(v.x - 1, v.y - 8, 2, 10)
       }
     }
-  }, [pose, texture, aspect, playing, moving, g, line, height, guide, placed, targets])
+  }, [pose, texture, aspect, playing, moving, g, line, height, guide, placed, targets, surface.scenery])
   const look = (dx: number, dy: number) =>
     set((f) => ({
       ...f,
@@ -355,6 +363,7 @@ function Ground({
   return (
     <div className="ft-columns">
       <section className="ft-main">
+        <SceneBar s={surface} />
         <div className={'ft-eye' + (wide ? ' ft-wide' : '')}>
           <canvas
             ref={scene}
@@ -374,13 +383,23 @@ function Ground({
             onPointerCancel={clear}
             onLostPointerCapture={clear}
           />
-          {src && veil > 0 && (
+          {src && surface.modern && veil > 0 && (
             <img className="ft-old" src={src} style={{ opacity: veil / 100 }} alt="旧照叠看" />
           )}
           <div className="ft-hud">
-            <span>{locked ? (playing ? '沿线行进' : '沿线停留') : '自由步行'}</span>
+            <span>
+              {!surface.modern
+                ? surface.year + ' · 现代地形'
+                : locked
+                  ? playing
+                    ? '沿线行进'
+                    : '沿线停留'
+                  : '自由步行'}
+            </span>
             <b>{headingText}</b>
-            <span>海拔约 {Math.round(sample(g, pose))} m</span>
+            <span>
+              {g.fine?.(pose) != null ? '本地' : '高程'} {sample(g, pose).toFixed(1)} m
+            </span>
           </div>
           <div className="ft-tools">
             <button onClick={() => expand(!wide)}>{wide ? '退出沉浸' : '沉浸视图'}</button>
@@ -544,7 +563,7 @@ function Ground({
                   <button aria-pressed={guide} onClick={() => trace(!guide)}>
                     引导线
                   </button>
-                  <button onClick={() => layer(style === '影像' ? '地形' : '影像')}>
+                  <button hidden={!surface.modern} onClick={() => layer(style === '影像' ? '地形' : '影像')}>
                     {style === '影像' ? '地形着色' : '卫星着色'}
                   </button>
                 </div>
@@ -556,16 +575,13 @@ function Ground({
               <button aria-pressed={guide} onClick={() => trace(!guide)}>
                 标记
               </button>
-              <button onClick={() => layer(style === '影像' ? '地形' : '影像')}>
+              <button hidden={!surface.modern} onClick={() => layer(style === '影像' ? '地形' : '影像')}>
                 {style === '影像' ? '地形着色' : '卫星着色'}
               </button>
             </div>
           )}
         </div>
-        <small>
-          拖动环视，按住方向键或 WASD 步行。点方位图切换站位。约 30 m
-          地表模型叠加卫星色彩，金线表示路线，画面不能判断路面和通行条件。
-        </small>
+        <small>拖动环视，按住方向键或 WASD 步行。金线为路线提示，近景细节请结合现场资料核对。</small>
         {line?.way ? (
           <small>
             <a href={'https://www.openstreetmap.org/way/' + line.way} target="_blank" rel="noreferrer">
@@ -632,6 +648,15 @@ function Ground({
             附近有任务 · {listener.notice}　查看 ↗
           </button>
         )}
+        <ScenePanel
+          s={surface}
+          pose={pose}
+          eye={height}
+          focus={(p, yaw, pitch) => {
+            focus(p, yaw, pitch)
+            opacity(0)
+          }}
+        />
         <NearTasks listener={listener} items={items} append={append} count={all.length} />
         <div className="ax-row ax-spread">
           <h3>照片机位 · {placed.length}</h3>
