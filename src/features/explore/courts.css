@@ -1,0 +1,126 @@
+.ct-switch {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  padding: 9px;
+}
+.ax .ct-switch button {
+  font: 22px/1 Georgia;
+  padding: 4px 12px;
+}
+.ax .ct-switch select {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--sea);
+  background: transparent;
+}
+.ct-pad {
+  position: absolute;
+  bottom: 15px;
+  left: 15px;
+  display: flex;
+  gap: 5px;
+}
+.ax .ct-pad button {
+  height: 42px;
+  width: 44px;
+  touch-action: none;
+  user-select: none;
+  background: #143931d9;
+  color: white;
+  font: 21px/1 system-ui;
+}
+.ax .ct-pad button:active {
+  background: #a55235;
+}
+.ct-key {
+  color: #856039;
+  margin-bottom: 7px;
+  font-size: 12px;
+}
+.ct .vv-note {
+  line-height: 1.75;
+}
+.ax .ct .ct-play {
+  color: white;
+  background: #1e594c;
+  border-color: #1e594c;
+  min-width: 96px;
+}
+.ax .ct button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.ct .vv-source {
+  line-height: 1.8;
+  font-size: 13px;
+}
+.ct summary {
+  cursor: pointer;
+}
+.ax .ct .vv-full {
+  gap: 5px;
+}
+@media (max-width: 900px) {
+  .ct .vv-scene {
+    height: clamp(310px, 50dvh, 530px);
+  }
+  .ct.vv-wide .vv-scene {
+    height: calc(100dvh - 106px);
+  }
+  .ct .vv-aerial {
+    min-height: 236px;
+  }
+  .ct .vv-layout {
+    display: contents;
+  }
+  .ax .ct .ct-transit {
+    order: 1;
+  }
+  .ct .vv-inspect {
+    order: 2;
+  }
+  .ct footer {
+    order: 3;
+  }
+  .ct .vv-source {
+    order: 4;
+  }
+  .ct .ct-pad {
+    left: 9px;
+    bottom: 9px;
+  }
+  .ct .ct-transit input {
+    order: 5;
+  }
+  .ct .ct-transit span {
+    margin-left: auto;
+    min-width: 74px;
+    font-size: 12px;
+  }
+  .ax .ct .ct-play {
+    min-width: 76px;
+  }
+  .ax .ct .vv-scene {
+    flex-shrink: 0;
+  }
+  .ax .ct .vv-transit button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 550px) {
+  .ax .ct .ct-transit input[type='range'] {
+    flex-basis: 100%;
+  }
+  .ct .vv-badge {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .ct .vv-badge b {
+    font-size: 14px;
+  }
+  .ax .ct .vv-full button {
+    font-size: 12px;
+    padding: 5px 7px;
+  }
+}

@@ -239,6 +239,7 @@ export function Valley({
             2016　拆迁后
           </button>
           <button onClick={() => grow(!large)}>{large ? '三维为主' : '放大图幅'}</button>
+          <button onClick={() => go('courts')}>逐院步行 ↗</button>
         </div>
       </header>
       <div className="vv-layout">
