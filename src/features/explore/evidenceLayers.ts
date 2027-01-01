@@ -103,6 +103,7 @@ export const board = (code: string) =>
     'pano',
     'xishan',
     'sources',
+    'shifo',
   ].includes(code)
 export const routeFor = (code: string, mode = '') =>
   '#/explore/' +

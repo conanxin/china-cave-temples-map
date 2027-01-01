@@ -355,6 +355,7 @@ export function Xishan({ reading, draft, walk, pilot, go, edit }: Props) {
             >
               西山文献
             </button>
+            <button onClick={() => go('shifo')}>石佛村旧景</button>
             <button onClick={() => go('walk')}>地形漫游</button>
             <button onClick={() => go('photos')}>摄影档案</button>
             <button

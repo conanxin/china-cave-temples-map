@@ -3,5 +3,5 @@ import ExploreWorkspace from './ExploreWorkspace'
 import { pilotFrom } from './evidenceLayers'
 
 const pilot = pilotFrom(JSON.parse(document.getElementById('pilot')!.textContent!))
-if (!location.hash) history.replaceState(null, '', '#/explore/sources')
+if (!location.hash) history.replaceState(null, '', '#/explore/shifo')
 createRoot(document.getElementById('root')!).render(<ExploreWorkspace pilot={pilot} />)

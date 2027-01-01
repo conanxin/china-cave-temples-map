@@ -31,6 +31,7 @@ import { Gallery } from './Gallery'
 import { discoveries } from './epochs'
 import './horizon.css'
 import { Xishan } from './Xishan'
+import { Shifo } from './Shifo'
 import { PanoramaTour } from './PanoramaTour'
 import { Traverse } from './Traverse'
 import type { Position } from './trail'
@@ -306,11 +307,12 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           </svg>
           <div>
             <h1>历史地理探索地图</h1>
-            <small>中国田野图志　/　探索版 0.10</small>
+            <small>中国田野图志　/　探索版 0.11</small>
           </div>
         </div>
         <nav>
           {nav('walk', '漫游', code === 'walk' || code === 'pano' || code === 'xishan')}
+          {nav('shifo', '旧村', code === 'shifo')}
           {nav('sources', '读图', code === 'sources')}
           {nav('atlas', '山河', ['atlas', 'roads'].includes(code))}
           {nav(v.field, '西山田野', !board(code) && !cave)}
@@ -350,7 +352,9 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           <button onClick={() => go('archive')}>轨迹档案</button>
         </div>
       )}
-      {code === 'xishan' || code === 'sources' ? (
+      {code === 'shifo' ? (
+        <Shifo go={visit} draft={draftQuestion} />
+      ) : code === 'xishan' || code === 'sources' ? (
         <Xishan
           reading={code === 'sources'}
           draft={draftQuestion}
