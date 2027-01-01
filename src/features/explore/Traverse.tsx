@@ -138,9 +138,10 @@ export function Traverse(props: Props) {
               </option>
             ))}
           </select>
-          <button className="ax-primary" onClick={() => props.go('pano')}>
-            全景漫游 ↗
+          <button className="ax-primary" onClick={() => props.go('xishan')}>
+            西山实景 ↗
           </button>
+          <button onClick={() => props.go('pano')}>全景漫游 ↗</button>
           <button onClick={() => props.go('roads')}>古道史料</button>
           <button onClick={() => props.go('archive')}>导入 GPX</button>
         </div>

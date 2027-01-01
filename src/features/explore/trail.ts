@@ -10,7 +10,7 @@ export type Position = {
   lon: number
   lat: number
   yaw?: number
-  method: '地图估位' | '坐标录入' | '旧机位' | '现场定位' | '漫游估位'
+  method: '地图估位' | '坐标录入' | '旧机位' | '现场定位' | '漫游估位' | '照片 GPS' | '轨迹推算'
   accuracy?: number
 }
 export type Pose = XY & { yaw: number; pitch: number }
@@ -38,7 +38,7 @@ export function validPosition(p: Position) {
     Math.abs(p.lat) <= 90 &&
     (p.yaw === undefined || (Number.isFinite(p.yaw) && p.yaw >= 0 && p.yaw < 360)) &&
     (p.accuracy === undefined || (Number.isFinite(p.accuracy) && p.accuracy >= 0)) &&
-    ['地图估位', '坐标录入', '旧机位', '现场定位', '漫游估位'].includes(p.method)
+    ['地图估位', '坐标录入', '旧机位', '现场定位', '漫游估位', '照片 GPS', '轨迹推算'].includes(p.method)
   )
 }
 export function bearing(g: Grid, a: XY, b: XY) {
