@@ -25,6 +25,11 @@ import './expedition.css'
 import { useWalks } from './useWalks'
 import { Archive } from './Archive'
 import './atlas-field.css'
+import { TerrainAtlas } from './TerrainAtlas'
+import { Roads } from './Roads'
+import { Gallery } from './Gallery'
+import { discoveries } from './epochs'
+import './horizon.css'
 
 const initialView = {
   query: '',
@@ -76,6 +81,8 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
         },
   )
   const [marks, setMarks] = useState<Mark[]>(base.marks ?? [])
+  const [subject, setSubject] = useState('A1')
+  const [photoId, setPhotoId] = useState('')
   const [active, select] = useState(base.active ?? -1)
   const noteAction = useCallback(
     (kind: Kind) => {
@@ -107,6 +114,10 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
   const draft = drafts[keyFor(code)] ?? blank(code)
   const change = (d: Draft) => setDrafts((old) => ({ ...old, [keyFor(code)]: d }))
   const go = (target: string, pane = '图面', resume = false, terrain = false, mode = '') => {
+    if (target === 'photos') {
+      setPhotoId('')
+      if (!board(code)) setSubject(code)
+    }
     const hit = caveFor(target)
     const reset = !resume && hit && !found.includes(hit)
     const view = {
@@ -249,6 +260,20 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
     message('内容已添入当前草稿，尚未保存。')
     requestAnimationFrame(() => side.current?.querySelector('textarea')?.focus())
   }
+  const visit = (c: string, mode?: string) =>
+    go(c, mode || board(c) ? '图面' : '详情', false, false, mode || 'auto')
+  const draftQuestion = (target: string, question: string) => {
+    const key = keyFor(target)
+    setDrafts((old) => {
+      const entry = old[key] ?? blank(target)
+      if (entry.body.includes(question)) return old
+      return { ...old, [key]: { ...entry, body: [entry.body, question].filter(Boolean).join('\n') } }
+    })
+    visit(target)
+    message('问题已放入草稿，原有文字保留。')
+    requestAnimationFrame(() => side.current?.querySelector('textarea')?.focus())
+  }
+  const find = discoveries(marks, items).find((f) => f.open && f.pair.includes(code))
   const showCurrent = !cave || found.includes(cave)
   const collection = items.filter((n) => only === '全部' || only === n.mode)
   return (
@@ -266,15 +291,16 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           </svg>
           <div>
             <h1>历史地理探索地图</h1>
-            <small>中国田野图志　/　探索版 0.5</small>
+            <small>中国田野图志　/　探索版 0.6</small>
           </div>
         </div>
         <nav>
+          {nav('atlas', '山河', ['atlas', 'roads'].includes(code))}
           {nav(v.field, '西山田野', !board(code) && !cave)}
           {nav(v.cave, '全国石窟寺', !!cave)}
           {nav('tasks', '任务', code === 'tasks')}
           {nav('tracks', '足迹', code === 'tracks')}
-          {nav('archive', '档案', code === 'archive')}
+          {nav('archive', '档案', code === 'archive' || code === 'photos')}
           {nav('journal', '手记 ' + items.length, journal)}
         </nav>
         <div className="ax-actions">
@@ -307,8 +333,19 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           <button onClick={() => go('archive')}>轨迹档案</button>
         </div>
       )}
-      {code === 'archive' ? (
+      {code === 'atlas' ? (
+        <TerrainAtlas go={visit} marks={marks} />
+      ) : code === 'roads' ? (
+        <Roads draft={draftQuestion} go={visit} marks={marks} items={items} />
+      ) : code === 'photos' ? (
+        <Gallery go={visit} initial={subject} initialId={photoId} />
+      ) : code === 'archive' ? (
         <Archive
+          openPhoto={(code, id) => {
+            visit('photos')
+            setSubject(code)
+            setPhotoId(id)
+          }}
           merge={(i, m) => {
             setItems(i)
             setMarks(m)
@@ -577,6 +614,19 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
               </div>
             </section>
             <aside className="ax-side" ref={side}>
+              <div className="ax-row nr-quick">
+                <button onClick={() => visit('photos')}>摄影档案</button>
+                <button onClick={() => visit('roads')}>古道与发现</button>
+              </div>
+              {find && (
+                <div className="nr-hint">
+                  <b>沿途发现 · {find.name}</b>
+                  <p>{find.text}</p>
+                  <button onClick={() => draftQuestion(find.target, '【' + find.name + '】' + find.text)}>
+                    把问题带入草稿
+                  </button>
+                </div>
+              )}
               {place(code) && <PinActions key={code} code={code} marks={marks} update={setMarks} />}
               <Reading {...{ code, cave, pilot, go }} />
               <Composer

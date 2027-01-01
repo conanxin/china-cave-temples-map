@@ -90,7 +90,8 @@ export const titleFor = (code: string) => {
     fieldFor(code)?.[1] ?? cave?.points.find((p) => p.markerLabel === code)?.subpointName ?? cave?.name ?? ''
   )
 }
-export const board = (code: string) => ['journal', 'tasks', 'tracks', 'archive'].includes(code)
+export const board = (code: string) =>
+  ['journal', 'tasks', 'tracks', 'archive', 'atlas', 'roads', 'photos'].includes(code)
 export const routeFor = (code: string, mode = '') =>
   '#/explore/' +
   (board(code)

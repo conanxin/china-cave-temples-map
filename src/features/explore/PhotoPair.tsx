@@ -27,7 +27,7 @@ export function pairStorage(code: string, action: 'get' | 'put' | 'delete', file
     }
   })
 }
-function usePhoto(file?: File) {
+export function usePhoto(file?: File) {
   const [url, set] = useState('')
   useEffect(() => {
     if (!file) {

@@ -1,0 +1,565 @@
+.nr-atlas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(295px, 25vw, 374px);
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.nr-main,
+.nr-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px clamp(16px, 2vw, 36px);
+}
+.nr-main {
+  gap: 12px;
+  min-height: 585px;
+}
+.nr-toolbar h2 {
+  margin: 0;
+  line-height: 1.25;
+}
+.nr-meta {
+  color: var(--clay);
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  font-size: 12px;
+}
+.nr-view {
+  position: relative;
+  isolation: isolate;
+  min-height: 320px;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #bdcabb;
+  box-shadow: 0 0 0 1px #344f3c24;
+}
+.nr-view canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.nr-view canvas:active {
+  cursor: grabbing;
+}
+.nr-load {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px;
+  background: var(--ivory);
+}
+.ax .nr-pin,
+.ax .nr-pin:hover {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #ae4828;
+  border: 2px solid #fff9e5;
+  padding: 0;
+  height: 13px;
+  width: 13px;
+  box-shadow: 0 1px 5px #42231299;
+}
+.ax .nr-pin.nr-visited {
+  background: #006e68;
+}
+.ax .nr-pin.nr-selected,
+.ax .nr-pin:hover,
+.ax .nr-pin:focus-visible {
+  box-shadow:
+    0 0 0 7px #fff9e58a,
+    0 0 0 8px #6f351e;
+  z-index: 5 !important;
+}
+.nr-pin span {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #fffde9;
+  font: 600 13px/1.6 var(--song);
+  white-space: nowrap;
+  border-radius: 4px;
+  background: #183930d9;
+  padding: 1px 6px;
+  box-shadow: 0 1px 3px #142b2924;
+}
+.nr-pin.nr-selected span {
+  background: #84351f;
+}
+.nr-nav,
+.nr-compass,
+.nr-tuning {
+  position: absolute;
+  z-index: 6;
+}
+.nr-nav {
+  display: grid;
+  top: 14px;
+  left: 14px;
+  gap: 3px;
+}
+.ax .nr-nav button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 20px;
+  box-shadow: 0 1px 6px #092d1f33;
+  border: none;
+}
+.nr-compass {
+  right: 15px;
+  top: 15px;
+  text-align: center;
+  font: 700 13px/1.1 var(--song);
+  border-radius: 50%;
+  background: #fffcf0ed;
+  padding: 7px;
+  width: 43px;
+  height: 43px;
+  color: var(--clay);
+  pointer-events: none;
+}
+.nr-tuning {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 14px;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 8px 13px;
+  background: #102f2deb;
+  color: white;
+  font-size: 13px;
+  border-radius: 8px;
+  white-space: nowrap;
+  box-shadow: 0 3px 9px #0e242826;
+}
+.nr-tuning label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.ax .nr-tuning button {
+  background: none;
+  color: white;
+  padding: 3px 9px;
+  border-color: #ffffff65;
+}
+.ax .nr-tuning input {
+  width: clamp(54px, 9vw, 145px);
+  accent-color: #ffc191;
+  padding: 0;
+  margin: 0;
+}
+.nr-timeline {
+  background: var(--ivory);
+  border: 1px solid var(--line);
+  padding: 11px 17px;
+  border-radius: 8px;
+}
+.ax .nr-timeline input,
+.ax .nr-roads input,
+.ax .nr-album input[type='range'] {
+  width: 100%;
+  padding: 0;
+  margin: 6px 0 0;
+  accent-color: var(--clay);
+  cursor: pointer;
+}
+.nr-timeline strong {
+  font: 700 17px/1.7 var(--song);
+  color: var(--sea);
+}
+.nr-ticks,
+.nr-dates {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 6px;
+}
+.ax .nr-ticks button,
+.ax .nr-dates button {
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--fine);
+  font-weight: 600;
+}
+.ax .nr-ticks button[aria-pressed='true'],
+.ax .nr-dates button[aria-pressed='true'] {
+  background: #f3e3d3;
+  color: #90391c;
+}
+.nr-side {
+  background: #fdfcf6;
+  padding: 22px 18px 12px;
+  border-left: 1px solid var(--line);
+  min-height: 0;
+  overflow: auto;
+}
+.nr-side > p {
+  font-size: 13px;
+  color: var(--fine);
+  margin: 8px 0;
+}
+.nr-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.nr-catalog {
+  flex: 1;
+  min-height: 155px;
+  overflow: auto;
+  scrollbar-width: thin;
+  margin-top: 12px;
+  border-block: 1px solid var(--line);
+}
+.ax .nr-catalog button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 12px 7px;
+  font-size: 15px;
+  border-bottom: 1px solid #e6e8df;
+}
+.ax .nr-catalog button:hover,
+.ax .nr-catalog button[aria-current='true'] {
+  background: #e8ede2;
+}
+.nr-catalog b,
+.nr-chain small {
+  font: italic 16px var(--song);
+  color: var(--clay);
+}
+.nr-catalog small,
+.nr-strip small {
+  display: block;
+}
+.nr-catalog i {
+  font-size: 11px;
+  color: var(--fine);
+  margin-left: auto;
+  font-style: normal;
+  flex-shrink: 0;
+}
+.nr-catalog i:first-letter {
+  font-size: 13px;
+}
+.nr-origin small a {
+  white-space: nowrap;
+}
+.nr-selected-site,
+.nr-origin,
+.nr-hint {
+  padding: 14px;
+  background: #e9eee4;
+  border-left: 3px solid var(--sea);
+  margin: 12px 0 0;
+}
+.nr-selected-site .ax-row,
+.nr-origin .ax-row {
+  margin-top: 9px;
+}
+.nr-selected-site a {
+  font-size: 12px;
+}
+.nr-quick {
+  margin-bottom: 12px;
+}
+.nr-hint {
+  margin: 0 0 12px;
+  border-color: var(--clay);
+}
+.ax .nr-roads,
+.ax .nr-album {
+  width: min(1060px, 96%);
+  padding: clamp(16px, 3vw, 36px) 4%;
+}
+.ax .nr-dates button {
+  font: 600 clamp(14px, 1.8vw, 20px) var(--song);
+  padding: 7px;
+}
+.nr-year {
+  margin-top: 10px;
+  background: #173f38;
+  color: #fdf9ec;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  align-items: stretch;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.nr-year > div {
+  padding: clamp(16px, 3vw, 30px);
+}
+.nr-year .nr-meta,
+.nr-year a {
+  color: #f4c399;
+}
+.ax .nr-year button {
+  background: #fbf2de;
+  color: #123e34;
+}
+.nr-year img {
+  width: 100%;
+  height: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  align-self: center;
+}
+.nr-year > b {
+  align-self: center;
+  justify-self: center;
+  font:
+    italic clamp(50px, 8vw, 124px) Georgia,
+    serif;
+  color: #f4dbaa85;
+}
+.ax .nr-year h3,
+.ax .nr-roads > h3,
+.nr-roads > .ax-row h3,
+.ax .nr-album h3 {
+  margin: 22px 0 6px;
+  font-size: 23px;
+}
+.ax .nr-year h3 {
+  margin-top: 6px;
+}
+.nr-chain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 18px 0 0;
+}
+.ax .nr-chain button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 20px;
+}
+.nr-chain button[aria-pressed='true'] small,
+.nr-thumb[aria-pressed='true'] small {
+  color: #eee4cd;
+}
+.nr-chain button + button:before {
+  content: '';
+  position: absolute;
+  right: 100%;
+  width: 16px;
+  height: 1px;
+  background: #afac96;
+}
+.nr-roads h4 {
+  margin: 4px 0;
+  font: 700 18px var(--song);
+}
+.nr-find {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 305px), 1fr));
+  gap: 10px;
+}
+.nr-find article {
+  padding: 17px;
+  background: #f4f3e9;
+  border: 1px solid #eae5d5;
+  border-radius: 6px;
+}
+.nr-find .ax-row {
+  margin-top: 12px;
+}
+.nr-album .nr-origin {
+  margin-bottom: 15px;
+}
+.nr-album .nr-origin > .ax-row:first-child {
+  margin: 0;
+}
+.nr-album .nr-origin small {
+  display: block;
+  margin-top: 9px;
+}
+.nr-album input:not([type='date']) {
+  flex: 1;
+  min-width: 130px;
+}
+.nr-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+  gap: 9px;
+  margin: 10px 0;
+}
+.ax .nr-thumb {
+  text-align: left;
+  padding: 5px;
+}
+.nr-thumb img {
+  width: 100%;
+  display: block;
+  aspect-ratio: 1.6;
+  object-fit: cover;
+  margin-bottom: 4px;
+  border-radius: 3px;
+}
+.nr-thumb small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nr-wipe {
+  position: relative;
+  height: clamp(230px, 55vh, 590px);
+  background: #172924;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.nr-wipe img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  object-fit: contain;
+  background: #172924;
+}
+.nr-wipe i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: white;
+  box-shadow: 0 0 6px #000;
+}
+.nr-edit {
+  margin: 12px 0;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 1130px) {
+  .ax .ax-head nav button {
+    padding: 7px 6px;
+  }
+  .ax .nr-ticks button {
+    padding: 4px 3px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 920px) {
+  .nr-atlas {
+    display: block;
+    overflow: visible;
+  }
+  .nr-side {
+    padding: 12px 15px 18px;
+    overflow: visible;
+  }
+  .nr-tabs {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .ax .nr-tabs button {
+    padding: 6px 2px;
+    font-size: 12px;
+  }
+  .nr-main {
+    padding: 10px 12px;
+    gap: 8px;
+    min-height: auto;
+  }
+  .nr-view {
+    height: clamp(280px, min(84vw, 50dvh), 600px);
+    flex: none;
+  }
+  .nr-catalog {
+    flex: none;
+    max-height: 48dvh;
+  }
+  .nr-timeline {
+    padding: 8px;
+  }
+  .ax .nr-ticks button {
+    font-size: 11px;
+    padding: 4px 2px;
+  }
+  .nr-timeline strong {
+    font-size: 15px;
+  }
+  .nr-timeline small {
+    font-size: 11px;
+  }
+  .nr-tuning {
+    gap: 9px;
+    bottom: 9px;
+    padding: 6px 8px;
+  }
+  .nr-tuning label {
+    font-size: 12px;
+  }
+  .nr-nav {
+    left: 8px;
+    top: 8px;
+  }
+  .nr-pin span {
+    font-size: 11px;
+    padding: 1px 3px;
+  }
+}
+@media (max-width: 580px) {
+  .ax .ax-head nav button {
+    padding: 8px 3px;
+    font-size: 12px;
+    flex: auto;
+  }
+  .ax .nr-dates button {
+    padding: 7px 2px;
+  }
+  .nr-year {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .nr-year img {
+    height: 145px;
+  }
+  .nr-year > b {
+    display: none;
+  }
+  .nr-toolbar button {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .nr-meta {
+    font-size: 11px;
+  }
+  .ax .nr-album,
+  .ax .nr-roads {
+    margin: 8px auto;
+  }
+}
+@media (max-width: 380px) {
+  .ax .ax-head nav button,
+  .ax .nr-ticks button {
+    padding-inline: 1px;
+    font-size: 10px;
+  }
+  .nr-tuning {
+    gap: 5px;
+  }
+  .nr-tuning label {
+    gap: 3px;
+  }
+  .nr-toolbar button {
+    padding: 6px 4px;
+  }
+  .nr-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+}
