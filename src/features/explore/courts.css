@@ -124,3 +124,104 @@
     padding: 5px 7px;
   }
 }
+.ct-hours,
+.ct-chips,
+.ct-readout {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.ax .ct-hours {
+  gap: 0;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.ax .ct-hours button {
+  border: 0;
+  border-radius: 0;
+}
+.ax .ct-chips,
+.ax .ct-readout {
+  margin: 2px 0 6px;
+}
+.ax .ct-chips button {
+  font:
+    600 12px/1.35 ui-monospace,
+    monospace;
+  padding: 4px 8px;
+}
+.ct-chips span,
+.ct-review {
+  color: var(--fine);
+}
+.ct-target {
+  position: absolute;
+  bottom: 16px;
+  right: 14px;
+  background: #143931e0;
+  color: #ffebcc;
+  border-radius: 4px;
+  padding: 6px 10px;
+  pointer-events: none;
+  font-size: 13px;
+}
+.ct-readout {
+  justify-content: space-between;
+  color: #935029;
+}
+.ax .ct-readout button {
+  background: var(--sea);
+  color: white;
+  padding: 4px 9px;
+  font-size: 12px;
+}
+.ct-register {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 18px;
+  margin: 10px 0;
+}
+.ax .ct-register p {
+  margin: 6px 0;
+  line-height: 1.75;
+}
+.ct .vv-sheet {
+  padding: 5px 10px 7px;
+}
+.ct .vv-layout {
+  min-height: 462px;
+}
+.ct .vv-note {
+  line-height: 1.58;
+}
+.ct .vv-aerial {
+  min-height: 212px;
+}
+@media (max-width: 900px) {
+  .ct-target {
+    bottom: 58px;
+    left: 9px;
+    right: auto;
+    font-size: 11px;
+  }
+  .ct-register {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .ax .ct-chips button {
+    padding: 6px;
+  }
+  .ax .ct-chips {
+    gap: 4px;
+  }
+  .ct .vv-aerial {
+    min-height: 240px;
+  }
+  .ax .ct .ft-header .ax-row {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+}

@@ -1,9 +1,11 @@
+import { edgeLimit, type Facade } from './courtReview.ts'
 import type { Court } from './courtPlan.ts'
 import { useEffect, useRef, useState } from 'react'
 import { clamp, privatePlates } from './village.ts'
 import { dated, fit, checks, imageURL, matrix, roads, roofs, scale, tile, yards, type Pt } from './valley.ts'
 
 type Props = {
+  focus?: Facade
   court?: Court
   detail?: boolean
   here: Pt
@@ -31,6 +33,7 @@ function drawPath(c: CanvasRenderingContext2D, path: Pt[], ink: string, width: n
   c.stroke()
 }
 export function ValleyMap({
+  focus,
   court,
   detail,
   here,
@@ -167,6 +170,39 @@ export function ValleyMap({
         ctx.setLineDash([])
       }
     }
+    if (focus && court && outlines) {
+      const { r, door, windows, edges } = focus
+      r.ring.forEach((a, i) => {
+        ctx.setLineDash(edges[i][0] < edgeLimit ? [3 / zoom, 3 / zoom] : [])
+        drawPath(ctx, [a, r.ring[(i + 1) % 4]], '#fff', 3.1 / zoom)
+      })
+      ctx.setLineDash([])
+      if (door && detail) {
+        ctx.setLineDash([4 / zoom, 3 / zoom])
+        drawPath(ctx, [court.center, door.stand, door.p], '#fff', 1.5 / zoom)
+        ctx.setLineDash([])
+        for (const b of [door, ...windows]) {
+          ctx.beginPath()
+          ctx.arc(b.p[0], b.p[1], (b === door ? 4.8 : 3.3) / zoom, 0, 2 * Math.PI)
+          ctx.fillStyle = b === door ? '#f9552c' : '#76e9ff'
+          ctx.fill()
+          ctx.lineWidth = 1.5 / zoom
+          ctx.strokeStyle = '#143530'
+          ctx.stroke()
+        }
+      }
+      const p = r.center
+      ctx.save()
+      ctx.translate(p[0], p[1])
+      ctx.scale(1 / zoom, 1 / zoom)
+      ctx.font = 'bold 11px monospace'
+      ctx.textAlign = 'center'
+      ctx.fillStyle = '#0d2823d9'
+      ctx.fillRect(-17, -8, 34, 15)
+      ctx.fillStyle = 'white'
+      ctx.fillText(r.id, 0, 3)
+      ctx.restore()
+    }
     if (points) {
       for (const [j, set] of [fit, checks].entries())
         set.forEach(([x, y, u, v], i) => {
@@ -238,6 +274,7 @@ export function ValleyMap({
       ctx.fillText(caption, 10, 18)
     }
   }, [
+    focus,
     court,
     detail,
     zoom,

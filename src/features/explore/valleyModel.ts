@@ -1,3 +1,4 @@
+import { facades, bayCount, bayOffset } from './courtReview.ts'
 import { courts } from './courtPlan.ts'
 import { meshTools } from './villageModel.ts'
 import { height, clamp } from './village.ts'
@@ -158,7 +159,7 @@ export function valleyModel(late: boolean, weak: boolean, detail?: boolean) {
       } else groundCell(i * step, j * step, step)
     }
   coat(realistic ? 8 : 0)
-  // Mark possible court interiors without closing them with conjectural walls.
+  // Project candidate open areas onto the walking surface.
   if (!late)
     for (const ring of yards) {
       const p = ring.map(worldAt)
@@ -273,16 +274,14 @@ export function valleyModel(late: boolean, weak: boolean, detail?: boolean) {
       }
       block(o, 0, 2.27, 0, half * 2 + 0.1, 0.29, 0.38, '#6d3c2b')
       block(o, 0, 2.87, 0, half * 2 + 1.1, 0.135, 0.14, '#454642')
+      for (const sign of [-1, 1]) {
+        for (const v of [-1, 1]) block(o, v * 0.53, 2.4, sign * 0.225, 0.12, 0.115, 0.075, '#916749')
+        for (let dx = -half - 0.45; dx < half + 0.47; dx += 0.18) {
+          block(o, dx, 2.53, sign * 0.715, 0.089, 0.088, 0.14, '#6a6b63')
+        }
+        block(o, sign * (half + 0.49), 2.89, 0, 0.138, 0.2, 0.21, '#5a5951')
+      }
       coat(0)
-    }
-  // For a shared roof face the closest open space, independent of the ordering of yards.
-  const fronts = new Map<number, number[]>()
-  for (const c of courts)
-    for (const id of c.roofs) {
-      const [x, y] = roofs[id - 1].center
-      const dist = (p: number[]) => Math.hypot(p[0] - x, p[1] - y)
-      const prev = fronts.get(id)
-      if (!prev || dist(c.center) < dist(prev)) fronts.set(id, c.center)
     }
   const post = [
     { center: [1718, 1240], w: 48, h: 32, angle: 0.9, ink: 's', weak: false },
@@ -290,13 +289,16 @@ export function valleyModel(late: boolean, weak: boolean, detail?: boolean) {
   ]
   const constructs = late ? post : roofs
   for (const [ri, { center, w, h, angle, ink, weak: suspect }] of constructs.entries()) {
-    const court = fronts.get(ri + 1)
-    const front = court
-      ? Math.sign(Math.cos(angle) * (court[1] - center[1]) - Math.sin(angle) * (court[0] - center[0])) || 1
-      : 1
+    const facade = realistic ? facades.get(roofs[ri].id) : undefined
+    const court = facade?.c
+    const front = facade?.side ?? 1
     const { x, z } = worldAt(center)
     const col = late ? '#6a89a4' : pick(shades[ink]),
-      wall = pick(['#d0b799', '#c7ae8e', '#c5b7a4', '#cdbb99', '#b59677'])
+      wall = pick(
+        realistic
+          ? ['#bfaa91', '#c0b9aa', '#b9ac9c', '#cdbb99', '#aa9988']
+          : ['#d0b799', '#c7ae8e', '#c5b7a4', '#cdbb99', '#b59677'],
+      )
     if (suspect && !weak) continue
     const o = { x, z, y: terrain(x, z), angle }
     const u = w * 0.5,
@@ -326,8 +328,17 @@ export function valleyModel(late: boolean, weak: boolean, detail?: boolean) {
       // Fascia, doors and paired shutters are interpretive details.
       block(o, 0, eaves - 0.16, s * (t - 0.07), w, 0.16, 0.14, '#584639')
       coat(0)
-      if (detail === false || (realistic && s !== front)) continue
-      const count = Math.max(3, 1 + 2 * Math.round((w / 3.7 - 1) / 2))
+      if (detail === false || (realistic && (!facade || s !== front))) continue
+      if (court) {
+        // A projecting sill, wood purlin and tile skirt cast close shadows.
+        block(o, 0, eaves - 0.28, s * (t - 0.12), w, 0.14, 0.32, '#584633')
+        block(o, 0, eaves - 0.065, s * (t + 0.075), w + 0.13, 0.095, 0.29, '#45433a')
+        coat(0)
+        for (const end of [-1, 1])
+          block(o, end * (u - 0.36), base, s * (t - 0.17), 0.22, eaves - 0.18 - base, 0.14, '#837669')
+        coat(1, angle)
+      }
+      const count = bayCount(w)
       if (court && realistic) {
         for (let i = 0; i < w - 0.36; i += 0.55) {
           const dx = -u + 0.2 + i
@@ -355,15 +366,16 @@ export function valleyModel(late: boolean, weak: boolean, detail?: boolean) {
         quad(corner(-1, 0), corner(1, 0), corner(1, 1), corner(-1, 1), col)
       }
       for (let j = 0; j < count; j++) {
-        const dx = ((j + 0.5) / count - 0.5) * (w - 0.86),
-          door = j === Math.floor(count / 2),
+        const dx = bayOffset(w, j),
+          door = realistic ? j === facade?.door?.j : j === Math.floor(count / 2),
           depth = s * (t - 0.2)
+        if (realistic && !door && !facade?.windows.some((b) => b.j === j)) continue
         const [px, , pz] = world(o, dx, 0, depth)
-        const sill = Math.min(eaves - 2.73, Math.max(0.08, terrain(px, pz) - o.y + 0.11))
-        const y = door ? sill : eaves - 2.45
+        const sill = Math.min(eaves - 2.66, terrain(px, pz) - o.y + 0.16)
+        const y = door ? sill : Math.min(eaves - 0.55 - 1.64, Math.max(0.73, sill + 0.98))
         const size = Math.min(door ? 1.48 : 1.85, (w / count) * 0.69)
         const frame = ri % 3 === 0 ? '#764330' : '#573d2f'
-        const height = door ? eaves - 0.5 - y : 1.64
+        const height = door ? Math.min(2.74, eaves - 0.5 - y) : 1.64
         const face = (x: number, base: number, d: number, a: number, b: number, color: string) =>
           panel(dx + x, y + base, depth + s * d, a, b, 0, color)
         face(0, -0.08, 0.073, size + 0.2, height + 0.17, frame)
@@ -372,7 +384,16 @@ export function valleyModel(late: boolean, weak: boolean, detail?: boolean) {
         face(0, 0, 0.109, 0.07, height, frame)
         if (court && realistic) {
           if (door) {
-            block(o, dx, sill - 0.24, s * (t - 0.09), size + 0.31, 0.24, 0.36, '#998b76')
+            block(o, dx, sill - 0.32, s * (t - 0.054), size + 0.33, 0.32, 0.43, '#998b76')
+            block(o, dx, sill - 0.125, s * (t - 0.015), size + 0.12, 0.12, 0.25, '#6e5d48')
+            coat(3, angle)
+            for (const k of [-1, 1]) {
+              block(o, dx + k * (size / 2 + 0.08), sill, s * (t - 0.045), 0.13, height, 0.16, frame)
+              block(o, dx + k * 0.145, sill + 1.012, s * (t - 0.032), 0.069, 0.1, 0.06, '#453221')
+              for (const y of [0.25, 1.83]) face(k * 0.58, y, 0.15, 0.22, 0.042, '#433729')
+            }
+            block(o, dx, sill + height, s * (t - 0.055), size + 0.51, 0.165, 0.28, '#4e382a')
+            coat(6, angle)
             face(0, height - 0.47, 0.123, size, 0.1, frame)
             for (const i of [-1, 1]) {
               face(i * 0.14, 0.99, 0.13, 0.095, 0.155, '#392f23')
@@ -382,6 +403,21 @@ export function valleyModel(late: boolean, weak: boolean, detail?: boolean) {
             for (const i of [-1, 1]) face(i * size * 0.25, 0, 0.114, 0.04, height, frame)
             for (const v of [0.2, 0.62, 1.08, 1.36]) face(0, v, 0.123, size, 0.04, frame)
             block(o, dx, y - 0.13, s * (t - 0.095), size + 0.33, 0.105, 0.24, '#938370')
+            for (const k of [-1, 1]) {
+              block(
+                o,
+                dx + k * (size / 2 + 0.05),
+                y - 0.03,
+                s * (t - 0.047),
+                0.091,
+                height + 0.035,
+                0.11,
+                frame,
+              )
+              for (let i = 1; i <= 3; i++) face((k * size * (i - 0.5)) / 6, 1.36, 0.134, 0.027, 0.26, frame)
+            }
+            block(o, dx, y + height + 0.05, s * (t - 0.05), size + 0.31, 0.115, 0.2, frame)
+            coat(0)
           }
           for (const i of [-1, 1]) face(i * (size + 0.08) * 0.5, -0.07, 0.121, 0.086, height + 0.16, frame)
         }

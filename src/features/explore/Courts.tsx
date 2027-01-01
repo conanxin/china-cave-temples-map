@@ -1,7 +1,16 @@
+import {
+  forCourt,
+  approach,
+  notes,
+  frames1967,
+  framesGeo,
+  reviewFeatures,
+  type Facade,
+} from './courtReview.ts'
 import { useRef, useState, useEffect } from 'react'
 import { ValleyMap } from './ValleyMap.tsx'
-import { advance, byPoint, courtFeatures, courts, onLane, openGround, orient } from './courtPlan.ts'
-import { distance, worldAt, routes, ll, type Pt } from './valley.ts'
+import { azimuth, advance, byPoint, courtFeatures, courts, onLane, openGround, orient } from './courtPlan.ts'
+import { inside, distance, worldAt, routes, ll, type Pt } from './valley.ts'
 import { clamp } from './village.ts'
 import './valley.css'
 import './courts.css'
@@ -10,6 +19,9 @@ function station(index: number, d = 0) {
   const c = courts[index]
   return {
     index,
+    focus: -1,
+    near: false,
+    fraction: 0,
     d,
     p: onLane(c, d),
     yaw: orient(c, d),
@@ -20,13 +32,19 @@ function station(index: number, d = 0) {
     steps: 0,
   }
 }
-function download() {
+function download(kind = 'plan') {
+  const payload = kind === 'plan' ? courtFeatures() : kind === 'frames' ? framesGeo() : reviewFeatures()
   const a = document.createElement('a')
   const url = URL.createObjectURL(
-    new Blob([JSON.stringify(courtFeatures(), null, 2)], { type: 'application/geo+json' }),
+    new Blob([JSON.stringify(payload, null, 2)], { type: 'application/geo+json' }),
   )
   a.href = url
-  a.download = '石佛村_候选院地与推演通道_v013.geojson'
+  a.download =
+    kind === 'plan'
+      ? '石佛村_候选院地与推演通道_v013.geojson'
+      : kind === 'frames'
+        ? '石佛村_1967年影像索引.geojson'
+        : '石佛村_逐屋复核_v014.geojson'
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 4000)
 }
@@ -46,7 +64,10 @@ export function Courts({
   const [mode, status] = useState('载入三维…')
   const canvas = useRef<HTMLCanvasElement>(null)
   const engine = useRef<ReturnType<typeof import('./villageRender.ts').renderVillage> | null>(null)
-  const current = useRef({ v, details }),
+  const [light, illuminate] = useState(0)
+  const group = forCourt(c),
+    focus = group[v.focus]
+  const current = useRef({ v, details, light }),
     drag = useRef<Pt | null>(null)
   const held = useRef(new Set<string>()),
     [active, move] = useState(false)
@@ -73,7 +94,11 @@ export function Courts({
           pose: () => ({ ...worldAt(current.current.v.p), yaw: 0 }),
           marker: () => null,
           elevation: (x, z) => (current.current.details ? gradedTerrain(x, z) : terrain(x, z)),
-          walk: () => ({ height: 1.63 + 0.025 * Math.sin(current.current.v.steps * 8.25), fov: 72 }),
+          walk: () => ({
+            height: 1.63 + 0.025 * Math.sin(current.current.v.steps * 8.25),
+            fov: 69,
+            light: current.current.light,
+          }),
         })
         engine.current = e
         ro.observe(el)
@@ -92,9 +117,9 @@ export function Courts({
     }
   }, [])
   useEffect(() => {
-    current.current = { v, details }
+    current.current = { v, details, light }
     paint()
-  }, [v, details])
+  }, [v, details, light])
   function press(key: string) {
     held.current.add(key)
     if (key !== 'shift') {
@@ -154,6 +179,20 @@ export function Courts({
       const turn = (key('arrowright') - key('arrowleft')) * dt * 1.68
       const stride = (key('shift') ? 3.9 : 1.88) * dt
       set((s) => {
+        if (s.running && s.near) {
+          const c = courts[s.index],
+            f = forCourt(c)[s.focus]
+          if (!f?.door) return { ...s, running: false, near: false }
+          const length = distance(f.door.stand, c.center)
+          const fraction = Math.min(1, s.fraction + (dt * 1.32) / length)
+          return {
+            ...s,
+            ...approach(c, f, fraction),
+            fraction,
+            steps: s.steps + (fraction - s.fraction) * length,
+            running: fraction < 1,
+          }
+        }
         if (s.running) {
           const c = courts[s.index],
             d = Math.min(c.total, s.d + dt * 2.15)
@@ -162,7 +201,7 @@ export function Courts({
         if (!forward && !side && !turn) return s
         const yaw = s.yaw + turn
         const p = forward || side ? advance(s.p, yaw + Math.atan2(side, forward), stride, details) : s.p
-        return { ...s, p, yaw, free: s.free || p !== s.p, steps: s.steps + distance(p, s.p) }
+        return { ...s, p, yaw, near: false, free: s.free || p !== s.p, steps: s.steps + distance(p, s.p) }
       })
       frame = requestAnimationFrame(step)
     }
@@ -175,8 +214,18 @@ export function Courts({
   function seek(d: number) {
     set({ ...station(c.index, d), eye: v.eye })
   }
+  function inspect(f: Facade, go = false) {
+    const base = station(c.index, c.total)
+    const pose = f.door && details ? approach(c, f, 0) : { p: c.center, yaw: azimuth(c.center, f.r.center) }
+    set({ ...base, ...pose, focus: group.indexOf(f), near: go, running: go, tilt: -0.025 })
+  }
+  function closeUp() {
+    if (!focus?.door || !details) return
+    if (v.near && v.fraction < 1) set({ ...v, running: !v.running })
+    else inspect(focus, true)
+  }
   function play() {
-    const reset = v.free || v.d >= c.total
+    const reset = v.near || v.free || v.d >= c.total
     set({ ...(reset ? station(c.index) : v), running: !v.running, eye: true, tilt: 0.045 })
   }
   const allowed = !!c.total && details
@@ -190,6 +239,18 @@ export function Courts({
           </h2>
         </div>
         <div className="ax-row">
+          <div className="ct-hours" role="group" aria-label="冬日模拟光照">
+            {['上午', '正午', '傍晚'].map((n, i) => (
+              <button
+                key={n}
+                aria-pressed={light === i}
+                disabled={mode === '简化三维'}
+                onClick={() => illuminate(i)}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
           <button onClick={() => go('valley')}>全村与分期 ↗</button>
           <button onClick={() => go('shifo')}>旧志与戒台寺 ↗</button>
         </div>
@@ -216,7 +277,18 @@ export function Courts({
           />
           <div className="vv-badge">
             <b>{c.id}</b>　
-            {v.free ? '自由步行' : !c.total || v.d >= c.total ? '院心' : v.d === 0 ? '巷口' : '入院途中'}　·　
+            {v.near
+              ? v.fraction === 1
+                ? '房门前'
+                : '走近房门'
+              : v.free
+                ? '自由步行'
+                : !c.total || v.d >= c.total
+                  ? '院心'
+                  : v.d === 0
+                    ? '巷口'
+                    : '入院途中'}
+            　·　
             {details ? '推演' : '体量'}
           </div>
           <div className="ax-row vv-full">
@@ -249,6 +321,11 @@ export function Courts({
               </button>
             ))}
           </div>
+          {focus && (
+            <div className="ct-target">
+              {focus.r.id}　{details ? focus.reason || '门窗为模拟位置' : '仅看体量'}
+            </div>
+          )}
           {mode.includes('失败') && <span className="vv-caption">{mode}</span>}
         </div>
         <aside className="vv-inspect">
@@ -286,8 +363,13 @@ export function Courts({
             registered
             outlines={lines}
             court={c}
+            focus={focus}
             detail={details}
-            onPick={(p) => choose(byPoint(p).index)}
+            onPick={(p) => {
+              const hit = group.find((f) => inside(p, f.r.ring))
+              if (hit) inspect(hit)
+              else choose(byPoint(p).index)
+            }}
           />
           <div className="vv-sheet">
             <div className="ax-row vv-layers">
@@ -301,43 +383,96 @@ export function Courts({
                   checked={details}
                   onChange={() => {
                     toggle(!details)
-                    set(!details && !openGround(v.p) ? station(c.index) : { ...v, running: false })
+                    set(
+                      !details && !openGround(v.p)
+                        ? station(c.index)
+                        : { ...v, running: false, near: false, free: v.free || v.near },
+                    )
                   }}
                 />
                 推演细节
               </label>
               <span>第 {c.index + 1} / 34 院</span>
             </div>
-            <div className="ct-key">
-              {lines
-                ? details
-                  ? '黄 · 邻近屋面　绿 · 院地　橙 · 墙　红 · 门　青 · 路线'
-                  : '黄 · 邻近屋面　绿 · 候选院地'
-                : '2011 年 2 月 1 日　·　WorldView-2'}
+            <div className="ct-chips">
+              <span>院心看房</span>
+              {group.map((f) => (
+                <button key={f.r.id} aria-pressed={f === focus} onClick={() => inspect(f)}>
+                  {f.r.id}
+                  {f.r.weak ? '?' : ''}
+                </button>
+              ))}
             </div>
+            {!focus ? (
+              <div className="ct-key">
+                {lines
+                  ? details
+                    ? '黄 · 屋面　绿 · 空地　橙 · 墙　红 · 院门　青 · 路线'
+                    : '黄 · 屋面　绿 · 空地'
+                  : '2011 年 2 月 1 日 · WorldView-2'}
+              </div>
+            ) : (
+              <div className="ct-readout">
+                <span>
+                  强对比边 {focus.signal}/4　
+                  {!details ? '仅显示体量' : focus.reason || '橙点 · 拟门　蓝点 · 拟窗'}
+                </span>
+                {details && focus.door && (
+                  <button onClick={closeUp}>
+                    {v.near && v.running
+                      ? '暂停靠近'
+                      : v.near && v.fraction === 1
+                        ? '重新走近'
+                        : v.near
+                          ? '继续靠近'
+                          : '走近房门'}
+                  </button>
+                )}
+              </div>
+            )}
             <div className="vv-note">
               <b>
-                {c.id}　候选空地约 {Math.round(c.area)} m²
+                {c.id} · 约 {Math.round(c.area)} m²　
               </b>
-              　{names}
-              {c.houses.some((r) => r.weak) && '（? 待核）'}
-              <br />
-              {!c.total
-                ? '屋面围合，入口不明。仅提供院心观察点。'
-                : !details
-                  ? '已隐藏墙、门窗和模拟路线，可自由步行。'
-                  : '模拟 ' +
-                    c.walls.length +
-                    ' 段墙 · ' +
-                    (c.gate.length ? '设一处示意门洞' : '入口留空') +
-                    '。点击影像切换附近院落。'}
+              {notes[c.index]}
+              {focus ? (
+                <div className="ct-review">
+                  <b>{focus.r.id}　</b>屋面约 {focus.r.w.toFixed(1)} × {focus.r.h.toFixed(1)} m　
+                  {focus.adjacent.map((q) => q.id).join(' / ')}
+                  <br />
+                  四边灰度差 {focus.edges.map((row) => row[0].toFixed(1)).join(' · ')}。
+                  {focus.reason
+                    ? '暂不放置门窗。'
+                    : details
+                      ? '拟设一门、' + focus.windows.length + ' 扇窗。'
+                      : '门窗推演已关闭。'}
+                </div>
+              ) : (
+                <div className="ct-review">
+                  {!c.total
+                    ? '入口未定，仅提供院内观察。'
+                    : !details
+                      ? '已隐藏推演，保留候选体量。'
+                      : '模拟 ' +
+                        c.walls.length +
+                        ' 段墙 · ' +
+                        (c.gate.length ? '设示意门洞' : '入口留空') +
+                        '。点上方屋号查看立面。'}
+                </div>
+              )}
             </div>
           </div>
         </aside>
       </div>
       <div className="vv-transit ct-transit">
         <button className="ct-play" disabled={!allowed} onClick={play}>
-          {v.running ? '暂停步行' : v.free || (v.d >= c.total && c.total) ? '重新入院' : '由街入院'}
+          {v.near
+            ? '由街入院'
+            : v.running
+              ? '暂停步行'
+              : v.free || (v.d >= c.total && c.total)
+                ? '重新入院'
+                : '由街入院'}
         </button>
         <button onClick={() => seek(0)} disabled={!c.total}>
           巷口
@@ -362,7 +497,8 @@ export function Courts({
           {mode}　·　拖动环视，W / S 进退，A / D 平移，方向键转向，按住 Shift 快走。手机可长按箭头。
         </small>
         <div className="ax-row">
-          <button onClick={download}>导出院落 GeoJSON</button>
+          <button onClick={() => download('review')}>导出逐屋复核</button>
+          <button onClick={() => download()}>导出院落 GeoJSON</button>
           <button
             onClick={() =>
               draft(
@@ -376,6 +512,14 @@ export function Courts({
                     '　朝向 ' +
                     (((Math.round((v.yaw * 180) / Math.PI) % 360) + 360) % 360) +
                     '°',
+                  notes[c.index],
+                  focus
+                    ? focus.r.id +
+                      '　' +
+                      (focus.reason || '开口为模拟位置') +
+                      '　四边灰度差 ' +
+                      focus.edges.map((r) => r[0]).join(' / ')
+                    : '',
                   '待核　院墙、门向与门窗位置',
                 ].join('\n'),
               )
@@ -385,6 +529,73 @@ export function Courts({
           </button>
         </div>
       </footer>
+      <details className="vv-source ct-archive">
+        <summary>历史影像与逐屋复核　·　1967 年前后视片、2011 年屋面与三村项目档案</summary>
+        <div className="ct-register">
+          <div>
+            <b>1967 年 9 月 20 日 · CORONA 卫星摄影</b>
+            <p>
+              筛查相邻 6 张目录片，以下两片按四角范围均覆盖 34
+              个院心。浏览图无法逐屋定位，仅用于选片。未取得可配准的全幅扫描或旧村航测原片。
+            </p>
+            {frames1967
+              .filter((f) => f.hit)
+              .map((f) => (
+                <p key={f.id}>
+                  <a target="_blank" rel="noreferrer" href={f.url}>
+                    {f.id} · {f.id.includes('DF') ? '前视' : '后视'}
+                  </a>
+                  　
+                  <a href={f.browse} target="_blank" rel="noreferrer">
+                    USGS 浏览图 ↗
+                  </a>
+                </p>
+              ))}
+            <button onClick={() => download('frames')}>下载 6 片范围索引</button>
+          </div>
+          <div>
+            <b>2011 年 2 月 1 日 · 如何读白色轮廓</b>
+            <p>
+              点击屋号回到院心朝向该屋。沿屋面框四边比较内外各 1
+              像素的灰度，取绝对差的中位数。实线代表差值达到 12，虚线代表低于
+              12。阴影也能产生强对比。灰度差只能提示复查位置，不能证实屋面或门窗。
+            </p>
+            <p>
+              多院相邻、原有疑点、强对比边不足两条、朝向不明或通道不足时留空。仅在有模拟门的立面显示推演窗。点击「走近房门」从院心步行至门前。光照为冬日示意。
+            </p>
+          </div>
+          <div>
+            <b>项目档案与旧址</b>
+            <p>
+              <a
+                href="https://fgw.beijing.gov.cn/fgwzwgk/ysqzzdgk/202004/t20200417_1811576.htm"
+                target="_blank"
+                rel="noreferrer"
+              >
+                京发改〔2015〕2131 号
+              </a>
+              记录 B 地块开发范围。
+              <a
+                href="https://ghzrzyw.beijing.gov.cn/zhengwuxinxi/zxzt/mtgfjzlcjwmcs/gztd/201912/t20191225_1470774.html"
+                target="_blank"
+                rel="noreferrer"
+              >
+                2019 年资金监管记录
+              </a>
+              列出三村开发补偿费。
+              <a
+                target="_blank"
+                rel="noreferrer"
+                href="https://www.bjmtg.gov.cn/mtg11J006/jggs52/202010/b272478266d14d13bcc3c99d84e8187e.shtml"
+              >
+                安置房清单
+              </a>
+              中的 601 套不用于推算石佛村旧宅户数。
+            </p>
+            <p>院墙、院门与房屋开口均未获分户调查图核实。导出文件区分影像轮廓和推演位置。</p>
+          </div>
+        </div>
+      </details>
       <details className="vv-source">
         <summary>复原依据　·　34 处候选空地不代表户数，墙、门窗和通道均为推演</summary>
         <p>
