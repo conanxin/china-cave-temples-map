@@ -30,6 +30,7 @@ import { Roads } from './Roads'
 import { Gallery } from './Gallery'
 import { discoveries } from './epochs'
 import './horizon.css'
+import { Xishan } from './Xishan'
 import { PanoramaTour } from './PanoramaTour'
 import { Traverse } from './Traverse'
 import type { Position } from './trail'
@@ -305,11 +306,11 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           </svg>
           <div>
             <h1>历史地理探索地图</h1>
-            <small>中国田野图志　/　探索版 0.8</small>
+            <small>中国田野图志　/　探索版 0.9</small>
           </div>
         </div>
         <nav>
-          {nav('walk', '漫游', code === 'walk' || code === 'pano')}
+          {nav('walk', '漫游', code === 'walk' || code === 'pano' || code === 'xishan')}
           {nav('atlas', '山河', ['atlas', 'roads'].includes(code))}
           {nav(v.field, '西山田野', !board(code) && !cave)}
           {nav(v.cave, '全国石窟寺', !!cave)}
@@ -348,7 +349,18 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           <button onClick={() => go('archive')}>轨迹档案</button>
         </div>
       )}
-      {code === 'pano' ? (
+      {code === 'xishan' ? (
+        <Xishan
+          walk={walk}
+          pilot={pilot}
+          go={visit}
+          edit={(p) => {
+            visit('photos')
+            setPhotoId(p.id)
+            setSubject(p.code)
+          }}
+        />
+      ) : code === 'pano' ? (
         <PanoramaTour
           initial={tourId}
           go={visit}

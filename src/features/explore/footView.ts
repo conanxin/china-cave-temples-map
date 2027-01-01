@@ -1,3 +1,4 @@
+import type { Projector } from './meshView.ts'
 import { scenery, type Environment } from './landscape.ts'
 import { sample, type Grid, type XY } from './terrain.ts'
 import { clamp } from './flight.ts'
@@ -13,6 +14,7 @@ export function drawEye(
   eye: number,
   line?: Line,
   environment?: Environment,
+  model?: Projector,
 ) {
   const { width: w, height: h } = ctx.canvas,
     fx = Math.min(w * 0.76, h * 1.47)
@@ -80,6 +82,7 @@ export function drawEye(
     }
   }
   if (environment) scenery(environment, g, c, buf, depth, fx, horizon, z)
+  model?.(buf, depth, fx, horizon, z)
   ctx.putImageData(buf, 0, 0)
   function project(p: XY, height: number) {
     const dx = (p.x - c.x) * mx,

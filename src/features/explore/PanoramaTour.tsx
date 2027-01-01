@@ -35,7 +35,7 @@ async function detect(files: Site[]) {
   }
   return result
 }
-function Sphere({
+export function Sphere({
   site,
   prev,
   next,
