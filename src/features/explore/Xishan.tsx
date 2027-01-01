@@ -14,14 +14,24 @@ import { Sphere } from './PanoramaTour'
 import { usePhoto } from './PhotoPair'
 import { spherical } from './sphere'
 import { FieldFiles, Models } from './RouteAssets'
+import { pavingTexture } from './paving'
 import { ribbon } from './ribbon'
 import { XishanSources } from './XishanSources'
 import { ArchiveScene } from './ArchiveScene'
 import { stations, moveTo, nextStation, station, type Station } from './fieldRoute'
+import { ReadingDesk } from './ReadingDesk'
+import { chapterAt, chapters, mainWay } from './reading'
 import './xishan.css'
 
 const west = zones.find((z) => z.id === 'west')!.g
-type Props = { walk: Walks; pilot?: Pilot; go: (c: string) => void; edit: (p: Photo) => void }
+type Props = {
+  reading: boolean
+  draft: (code: string, body: string) => void
+  walk: Walks
+  pilot?: Pilot
+  go: (c: string) => void
+  edit: (p: Photo) => void
+}
 function PhotoWindow({ photo, sphere, close }: { photo: Photo; sphere: boolean; close: () => void }) {
   const [full, expand] = useState(false)
   const [opacity, slide] = useState(85)
@@ -88,7 +98,7 @@ function Card({ s, edit, open }: { s: Station; edit: (p: Photo) => void; open: (
           ? ' · 朝向 ' + p.position.yaw.toFixed(0) + '°'
           : p
             ? ' · 方位待核'
-            : ' · 仅有旧机位'}
+            : ' · 资料机位，原片与摄影者未核'}
       </small>
       {p && (
         <div className="ax-row">
@@ -104,7 +114,7 @@ function Card({ s, edit, open }: { s: Station; edit: (p: Photo) => void; open: (
     </article>
   )
 }
-export function Xishan({ walk, pilot, go, edit }: Props) {
+export function Xishan({ reading, draft, walk, pilot, go, edit }: Props) {
   const s = useScenes(west, 'west', '影像'),
     { g, texture, scenery } = s
   const [photos, update] = useState<Photo[]>([]),
@@ -121,6 +131,7 @@ export function Xishan({ walk, pilot, go, edit }: Props) {
     [selected, pick] = useState('')
   const [filter, limit] = useState('全部'),
     [radius, range] = useState(60)
+  const [study, pave] = useState(false)
   const [band, paint] = useState(true)
   const [angle, rotate] = useState({ yaw: 0, pitch: 0 }),
     [guide, trace] = useState(true)
@@ -128,6 +139,7 @@ export function Xishan({ walk, pilot, go, edit }: Props) {
   const [aspect, resize] = useState(1.85)
   const camera = useRef<HTMLCanvasElement>(null),
     drag = useRef<{ x: number; y: number } | undefined>(undefined)
+  const [topic, read] = useState(0)
   const [pending, requested] = useState(false)
   useEffect(() => {
     library()
@@ -138,6 +150,10 @@ export function Xishan({ walk, pilot, go, edit }: Props) {
   const line = paths.find((p) => p.id === id) ?? paths[0]
   const length = line.path.length,
     d = clamp(progress, 0, length)
+  const primary = paths.find((p) => p.way === mainWay)!
+  const chapter = line.way === mainWay ? chapterAt(d, length) : undefined
+  const paved = study && line.way === mainWay && s.modern && band
+  const stones = useMemo(() => (paved ? pavingTexture() : undefined), [paved])
   const all = useMemo(() => stations(g, line, pilot, photos), [g, line, pilot, photos])
   const years = useMemo(
     () => Array.from(new Set(all.map((t) => t.date.slice(0, 4) || '未定年'))).sort(),
@@ -196,7 +212,7 @@ export function Xishan({ walk, pilot, go, edit }: Props) {
     play(true)
   }
   useEffect(() => {
-    if (!playing) return
+    if (!playing || reading || gate) return
     let last = performance.now(),
       raf = 0,
       dist = clamp(progress, 0, length)
@@ -220,16 +236,22 @@ export function Xishan({ walk, pilot, go, edit }: Props) {
       cancelAnimationFrame(raf)
       window.removeEventListener('blur', pause)
     }
-  }, [playing, reverse, speed, auto, stops, length])
+  }, [playing, reverse, speed, auto, stops, length, reading, gate])
+  useEffect(() => {
+    play(false)
+    expand(false)
+    overlay(undefined)
+    enter(false)
+  }, [reading])
   useEffect(() => {
     const el = camera.current
-    if (!el || gate) return
+    if (!el || gate || reading) return
     const o = new ResizeObserver(() => {
       if (el.clientHeight) resize(el.clientWidth / el.clientHeight)
     })
     o.observe(el)
     return () => o.disconnect()
-  }, [gate])
+  }, [gate, reading])
   useEffect(() => {
     const leave = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -242,17 +264,34 @@ export function Xishan({ walk, pilot, go, edit }: Props) {
   }, [])
   useLayoutEffect(() => {
     const el = camera.current
-    if (!el || !texture || gate) return
+    if (!el || !texture || gate || reading) return
     const fast = playing || !!drag.current
     el.width = Math.max(1, Math.round(Math.min(fast ? 702 : 1240, (fast ? 426 : 795) * aspect)))
     el.height = Math.max(1, Math.round(el.width / aspect))
-    const strip = band && s.modern ? modelLayer(g, pose, ribbon(g, line, d)) : undefined
+    const strip = band && s.modern ? modelLayer(g, pose, ribbon(g, line, d, stones)) : undefined
     const mesh = layer ? modelLayer(g, pose, layer) : undefined
     drawEye(el.getContext('2d')!, g, texture, pose, 1.7, guide ? line : undefined, scenery, (...args) => {
       strip?.(...args)
       mesh?.(...args)
     })
-  }, [texture, g, d, angle, reverse, scenery, layer, playing, guide, aspect, gate, line, band, s.modern])
+  }, [
+    texture,
+    g,
+    d,
+    angle,
+    reverse,
+    scenery,
+    layer,
+    playing,
+    guide,
+    aspect,
+    gate,
+    reading,
+    stones,
+    line,
+    band,
+    s.modern,
+  ])
 
   function move(n: number) {
     goTo(d + n * (reverse ? -1 : 1))
@@ -269,14 +308,53 @@ export function Xishan({ walk, pilot, go, edit }: Props) {
   }
   return (
     <>
+      {reading && (
+        <div style={{ display: gate ? 'none' : 'contents' }}>
+          <ReadingDesk
+            topic={topic}
+            read={read}
+            draft={draft}
+            go={go}
+            gate={() => enter(true)}
+            g={g}
+            line={primary}
+            at={line.way === mainWay ? d : undefined}
+            walkAt={(distance, studyPaving) => {
+              if (studyPaving) {
+                s.select('环境')
+                paint(true)
+                pave(true)
+                trace(false)
+              }
+              if (distance !== undefined) {
+                choose(primary.id)
+                seek(clamp(distance, 0, primary.path.length))
+                flip(false)
+                pick('')
+                rotate({ yaw: 0, pitch: studyPaving ? -12 : 0 })
+              }
+              go('xishan')
+            }}
+          />
+        </div>
+      )}
       {gate && <ArchiveScene back={() => enter(false)} />}
-      <section className="ft-shell xr-page" style={gate ? { display: 'none' } : undefined}>
+      <section className="ft-shell xr-page" style={gate || reading ? { display: 'none' } : undefined}>
         <div className="ft-header ax-row ax-spread">
           <div>
             <span className="nr-meta">北京西山　/　石佛村至戒台寺</span>
             <h2>古道实景重建</h2>
           </div>
           <div className="ax-row">
+            <button
+              onClick={() => {
+                play(false)
+                if (chapter !== undefined) read(chapter)
+                go('sources')
+              }}
+            >
+              西山文献
+            </button>
             <button onClick={() => go('walk')}>地形漫游</button>
             <button onClick={() => go('photos')}>摄影档案</button>
             <button
@@ -325,7 +403,7 @@ export function Xishan({ walk, pilot, go, edit }: Props) {
               />
               <div className="ft-hud">
                 <span>
-                  {s.modern ? '环境' : s.year} · {km(d)}
+                  {paved ? '铺装推演' : s.modern ? '环境' : s.year} · {km(d)}
                 </span>
                 <b>{Math.round(pose.yaw) % 360}°</b>
                 <span>{sample(g, pose).toFixed(1)} m</span>
@@ -382,6 +460,18 @@ export function Xishan({ walk, pilot, go, edit }: Props) {
                     路带
                   </button>
                 )}
+                {s.modern && line.way === mainWay && (
+                  <button
+                    aria-pressed={paved}
+                    onClick={() => {
+                      paint(true)
+                      pave(!paved)
+                      rotate({ yaw: 0, pitch: paved ? 0 : -13 })
+                    }}
+                  >
+                    铺装推演
+                  </button>
+                )}
                 <button aria-pressed={guide} onClick={() => trace(!guide)}>
                   路线
                 </button>
@@ -430,10 +520,29 @@ export function Xishan({ walk, pilot, go, edit }: Props) {
               ) : (
                 '按导入段回放，断点之间不连线。'
               )}{' '}
-              {s.modern && band ? '路带宽度与颜色为示意。' : ''}拖动转向，空格启停。
+              {paved
+                ? '依《京西古道》43–44 页试铺约 5 米宽的石路。石块尺寸与配色为推测，未确定铺装实际范围。'
+                : s.modern && band
+                  ? '路带宽度与颜色为示意。'
+                  : ''}
+              拖动转向，空格启停。
             </small>
           </section>
           <aside className="ft-side xr-side">
+            {chapter !== undefined && (
+              <div className="rd-onway">
+                <small>沿途阅读 · 第 {chapter + 1} 章　按进度换章，非遗址定位</small>
+                <button
+                  onClick={() => {
+                    read(chapter)
+                    play(false)
+                    go('sources')
+                  }}
+                >
+                  {chapters[chapter].title}　↗
+                </button>
+              </div>
+            )}
             <div className="ax-row ax-spread">
               <h3>沿途机位 · {stops.length}</h3>
               <small>
@@ -491,7 +600,7 @@ export function Xishan({ walk, pilot, go, edit }: Props) {
               <p>
                 {all.length
                   ? '当前条件下没有沿线机位，可扩大范围或更换年份。'
-                  : '选择下方的 GPX 和照片导入。个人版带有 2012 年四个旧机位，公开版可载入私人试区资料。'}
+                  : '可以直接沿线行进，或打开「西山文献」对读地方志和历史图。机位资料为可选项。'}
               </p>
             )}
             {mark && (
