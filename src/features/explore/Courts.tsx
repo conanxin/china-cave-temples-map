@@ -64,19 +64,23 @@ export function Courts({
   const [mode, status] = useState('载入三维…')
   const canvas = useRef<HTMLCanvasElement>(null)
   const engine = useRef<ReturnType<typeof import('./villageRender.ts').renderVillage> | null>(null)
+  const [late, compare] = useState(false)
+  const [compareIndex, selectRoof] = useState(0)
+  const [ring, showRing] = useState(false)
   const [light, illuminate] = useState(0)
   const group = forCourt(c),
-    focus = group[v.focus]
-  const current = useRef({ v, details, light }),
+    focus = group[v.focus],
+    target = group[compareIndex] ?? group[0]
+  const current = useRef({ v, details, light, late }),
     drag = useRef<Pt | null>(null)
   const held = useRef(new Set<string>()),
     [active, move] = useState(false)
   const names = c.houses.map((r) => r.id + (r.weak ? '?' : '')).join(' · ')
   function paint() {
-    const { v, details } = current.current
+    const { v, details, late } = current.current
     engine.current?.draw(
       'street',
-      'occupied',
+      late ? 'relocated' : 'occupied',
       true,
       { d: v.d, eye: v.eye, yaw: v.yaw, tilt: v.eye ? v.tilt : clamp(1.03 + v.tilt, 0.35, 1.5), radius: 32 },
       details,
@@ -90,10 +94,14 @@ export function Courts({
         if (disposed) return
         const el = canvas.current!
         const e = renderVillage(el, {
-          model: () => valleyModel(false, true, current.current.details),
+          model: (era) =>
+            era === 'relocated'
+              ? valleyModel(true, true, false, false)
+              : valleyModel(false, true, current.current.details),
           pose: () => ({ ...worldAt(current.current.v.p), yaw: 0 }),
           marker: () => null,
-          elevation: (x, z) => (current.current.details ? gradedTerrain(x, z) : terrain(x, z)),
+          elevation: (x, z) =>
+            !current.current.late && current.current.details ? gradedTerrain(x, z) : terrain(x, z),
           walk: () => ({
             height: 1.63 + 0.025 * Math.sin(current.current.v.steps * 8.25),
             fov: 69,
@@ -117,10 +125,11 @@ export function Courts({
     }
   }, [])
   useEffect(() => {
-    current.current = { v, details, light }
+    current.current = { v, details, light, late }
     paint()
-  }, [v, details, light])
+  }, [v, details, light, late])
   function press(key: string) {
+    if (current.current.late) return
     held.current.add(key)
     if (key !== 'shift') {
       move(true)
@@ -167,7 +176,7 @@ export function Courts({
     }
   }, [])
   useEffect(() => {
-    if (!v.running && !active) return
+    if (late || (!v.running && !active)) return
     let frame = 0,
       prev = performance.now()
     function step(t: number) {
@@ -207,8 +216,9 @@ export function Courts({
     }
     frame = requestAnimationFrame(step)
     return () => cancelAnimationFrame(frame)
-  }, [active, v.running, details])
+  }, [active, v.running, details, late])
   function choose(i: number) {
+    selectRoof(0)
     set(station((i + courts.length) % courts.length))
   }
   function seek(d: number) {
@@ -228,14 +238,22 @@ export function Courts({
     const reset = v.near || v.free || v.d >= c.total
     set({ ...(reset ? station(c.index) : v), running: !v.running, eye: true, tilt: 0.045 })
   }
-  const allowed = !!c.total && details
+  function toggleYear() {
+    held.current.clear()
+    move(false)
+    set((s) => ({ ...s, running: false }))
+    selectRoof(Math.max(v.focus, 0))
+    showRing(false)
+    compare(!late)
+  }
+  const allowed = !!c.total && details && !late
   return (
     <section className={'ft-shell vv ct' + (wide ? ' vv-wide' : '')}>
       <header className="ax-row ax-spread ft-header">
         <div>
-          <span className="nr-meta">北京西山　/　石佛村　·　2011 年 2 月</span>
+          <span className="nr-meta">北京西山　/　石佛村　·　{late ? '2016 年 10 月' : '2011 年 2 月'}</span>
           <h2>
-            由街入院　<span>旧村步行</span>
+            {late ? '原地回望' : '由街入院'}　<span>{late ? '搬迁后示意' : '旧村步行'}</span>
           </h2>
         </div>
         <div className="ax-row">
@@ -251,6 +269,7 @@ export function Courts({
               </button>
             ))}
           </div>
+          <button onClick={() => go('corona')}>1967 双片 ↗</button>
           <button onClick={() => go('valley')}>全村与分期 ↗</button>
           <button onClick={() => go('shifo')}>旧志与戒台寺 ↗</button>
         </div>
@@ -259,7 +278,8 @@ export function Courts({
         <div className="vv-scene">
           <canvas
             ref={canvas}
-            aria-label="第一人称院落漫游，拖动观察，WASD 步行"
+            data-year={late ? '2016' : '2011'}
+            aria-label={late ? '搬迁后同机位对照，拖动环视' : '第一人称院落漫游，拖动观察，WASD 步行'}
             tabIndex={0}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId)
@@ -277,51 +297,62 @@ export function Courts({
           />
           <div className="vv-badge">
             <b>{c.id}</b>　
-            {v.near
-              ? v.fraction === 1
-                ? '房门前'
-                : '走近房门'
-              : v.free
-                ? '自由步行'
-                : !c.total || v.d >= c.total
-                  ? '院心'
-                  : v.d === 0
-                    ? '巷口'
-                    : '入院途中'}
-            　·　
-            {details ? '推演' : '体量'}
+            {late ? (
+              '搬迁后示意'
+            ) : (
+              <>
+                {v.near
+                  ? v.fraction === 1
+                    ? '房门前'
+                    : '走近房门'
+                  : v.free
+                    ? '自由步行'
+                    : !c.total || v.d >= c.total
+                      ? '院心'
+                      : v.d === 0
+                        ? '巷口'
+                        : '入院途中'}
+                　·　
+                {details ? '推演' : '体量'}
+              </>
+            )}
           </div>
           <div className="ax-row vv-full">
             <button onClick={() => set({ ...v, eye: !v.eye, tilt: 0.035 })}>{v.eye ? '俯瞰' : '人视'}</button>
+            <button aria-pressed={late} onClick={toggleYear}>
+              {late ? '回 2011' : '看 2016'}
+            </button>
             <button onClick={() => expand(!wide)}>{wide ? '收起' : '大屏'}</button>
           </div>
-          <div className="ct-pad">
-            {[
-              ['arrowleft', '↶', '左转'],
-              ['w', '↑', '向前走'],
-              ['s', '↓', '后退'],
-              ['arrowright', '↷', '右转'],
-            ].map(([k, t, label]) => (
-              <button
-                key={k}
-                aria-label={label}
-                onPointerDown={(e) => {
-                  e.currentTarget.setPointerCapture(e.pointerId)
-                  press(k)
-                }}
-                onLostPointerCapture={() => release(k)}
-                onClick={(e) => {
-                  if (e.detail === 0) {
+          {!late && (
+            <div className="ct-pad">
+              {[
+                ['arrowleft', '↶', '左转'],
+                ['w', '↑', '向前走'],
+                ['s', '↓', '后退'],
+                ['arrowright', '↷', '右转'],
+              ].map(([k, t, label]) => (
+                <button
+                  key={k}
+                  aria-label={label}
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture(e.pointerId)
                     press(k)
-                    window.setTimeout(() => release(k), 200)
-                  }
-                }}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-          {focus && (
+                  }}
+                  onLostPointerCapture={() => release(k)}
+                  onClick={(e) => {
+                    if (e.detail === 0) {
+                      press(k)
+                      window.setTimeout(() => release(k), 200)
+                    }
+                  }}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          )}
+          {!late && focus && (
             <div className="ct-target">
               {focus.r.id}　{details ? focus.reason || '门窗为模拟位置' : '仅看体量'}
             </div>
@@ -358,143 +389,207 @@ export function Courts({
             route={c.street.index}
             weak
             selected={c.id}
-            split={0}
+            split={late ? 100 : 0}
             points={false}
             registered
-            outlines={lines}
+            outlines={lines && !late}
             court={c}
+            oldRing={late && ring ? target : undefined}
             focus={focus}
             detail={details}
             onPick={(p) => {
               const hit = group.find((f) => inside(p, f.r.ring))
+              if (late) {
+                if (hit) {
+                  selectRoof(group.indexOf(hit))
+                  showRing(true)
+                }
+                return
+              }
               if (hit) inspect(hit)
               else choose(byPoint(p).index)
             }}
           />
-          <div className="vv-sheet">
-            <div className="ax-row vv-layers">
-              <label>
-                <input type="checkbox" checked={lines} onChange={() => trace(!lines)} />
-                影像标绘
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={details}
-                  onChange={() => {
-                    toggle(!details)
-                    set(
-                      !details && !openGround(v.p)
-                        ? station(c.index)
-                        : { ...v, running: false, near: false, free: v.free || v.near },
-                    )
-                  }}
-                />
-                推演细节
-              </label>
-              <span>第 {c.index + 1} / 34 院</span>
-            </div>
-            <div className="ct-chips">
-              <span>院心看房</span>
-              {group.map((f) => (
-                <button key={f.r.id} aria-pressed={f === focus} onClick={() => inspect(f)}>
-                  {f.r.id}
-                  {f.r.weak ? '?' : ''}
-                </button>
-              ))}
-            </div>
-            {!focus ? (
-              <div className="ct-key">
-                {lines
-                  ? details
-                    ? '黄 · 屋面　绿 · 空地　橙 · 墙　红 · 院门　青 · 路线'
-                    : '黄 · 屋面　绿 · 空地'
-                  : '2011 年 2 月 1 日 · WorldView-2'}
-              </div>
-            ) : (
-              <div className="ct-readout">
-                <span>
-                  强对比边 {focus.signal}/4　
-                  {!details ? '仅显示体量' : focus.reason || '橙点 · 拟门　蓝点 · 拟窗'}
-                </span>
-                {details && focus.door && (
-                  <button onClick={closeUp}>
-                    {v.near && v.running
-                      ? '暂停靠近'
-                      : v.near && v.fraction === 1
-                        ? '重新走近'
-                        : v.near
-                          ? '继续靠近'
-                          : '走近房门'}
+          {late ? (
+            <div className="ct-after">
+              <h3>同一站位 · 2016 年 10 月</h3>
+              <p>底图为配准后的 WorldView-3 影像。三维地表、树木与建筑为示意。旧院号只作索引，步行已暂停。</p>
+              <div className="ct-chips">
+                {group.map((f, i) => (
+                  <button
+                    key={f.r.id}
+                    aria-pressed={target === f}
+                    onClick={() => {
+                      selectRoof(i)
+                      showRing(true)
+                    }}
+                  >
+                    {f.r.id}
                   </button>
-                )}
+                ))}
               </div>
-            )}
-            <div className="vv-note">
-              <b>
-                {c.id} · 约 {Math.round(c.area)} m²　
-              </b>
-              {notes[c.index]}
-              {focus ? (
-                <div className="ct-review">
-                  <b>{focus.r.id}　</b>屋面约 {focus.r.w.toFixed(1)} × {focus.r.h.toFixed(1)} m　
-                  {focus.adjacent.map((q) => q.id).join(' / ')}
-                  <br />
-                  四边灰度差 {focus.edges.map((row) => row[0].toFixed(1)).join(' · ')}。
-                  {focus.reason
-                    ? '暂不放置门窗。'
-                    : details
-                      ? '拟设一门、' + focus.windows.length + ' 扇窗。'
-                      : '门窗推演已关闭。'}
+              <label>
+                <input type="checkbox" checked={ring} onChange={() => showRing(!ring)} /> 对照 {target.r.id}{' '}
+                的 2011 年屋面框
+              </label>
+              <table aria-label="两期边缘灰度差">
+                <thead>
+                  <tr>
+                    <th>边号</th>
+                    <th>2011</th>
+                    <th>2016</th>
+                    <th>±2 px 峰值</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {target.revisit.map((e, i) => (
+                    <tr key={i}>
+                      <td>{i + 1}</td>
+                      <td>{e.before.toFixed(1)}</td>
+                      <td>{e.same.toFixed(1)}</td>
+                      <td>{e.peak.toFixed(1)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p>
+                表中为跨边灰度差。旧边原位与平移约 11 米的对照区都能见到高反差，无法单凭峰值判断房屋存废。
+              </p>
+              <button className="ct-return" onClick={toggleYear}>
+                返回旧村继续步行
+              </button>
+            </div>
+          ) : (
+            <div className="vv-sheet">
+              <div className="ax-row vv-layers">
+                <label>
+                  <input type="checkbox" checked={lines} onChange={() => trace(!lines)} />
+                  影像标绘
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={details}
+                    onChange={() => {
+                      toggle(!details)
+                      set(
+                        !details && !openGround(v.p)
+                          ? station(c.index)
+                          : { ...v, running: false, near: false, free: v.free || v.near },
+                      )
+                    }}
+                  />
+                  推演细节
+                </label>
+                <span>第 {c.index + 1} / 34 院</span>
+              </div>
+              <div className="ct-chips">
+                <span>院心看房</span>
+                {group.map((f) => (
+                  <button key={f.r.id} aria-pressed={f === focus} onClick={() => inspect(f)}>
+                    {f.r.id}
+                    {f.r.weak ? '?' : ''}
+                  </button>
+                ))}
+              </div>
+              {!focus ? (
+                <div className="ct-key">
+                  {lines
+                    ? details
+                      ? '黄 · 屋面　绿 · 空地　橙 · 墙　红 · 院门　青 · 路线'
+                      : '黄 · 屋面　绿 · 空地'
+                    : '2011 年 2 月 1 日 · WorldView-2'}
                 </div>
               ) : (
-                <div className="ct-review">
-                  {!c.total
-                    ? '入口未定，仅提供院内观察。'
-                    : !details
-                      ? '已隐藏推演，保留候选体量。'
-                      : '模拟 ' +
-                        c.walls.length +
-                        ' 段墙 · ' +
-                        (c.gate.length ? '设示意门洞' : '入口留空') +
-                        '。点上方屋号查看立面。'}
+                <div className="ct-readout">
+                  <span>
+                    强对比边 {focus.signal}/4　
+                    {!details ? '仅显示体量' : focus.reason || '橙点 · 拟门　蓝点 · 拟窗'}
+                  </span>
+                  {details && focus.door && (
+                    <button onClick={closeUp}>
+                      {v.near && v.running
+                        ? '暂停靠近'
+                        : v.near && v.fraction === 1
+                          ? '重新走近'
+                          : v.near
+                            ? '继续靠近'
+                            : '走近房门'}
+                    </button>
+                  )}
                 </div>
               )}
+              <div className="vv-note">
+                <b>
+                  {c.id} · 约 {Math.round(c.area)} m²　
+                </b>
+                {notes[c.index]}
+                {focus ? (
+                  <div className="ct-review">
+                    <b>{focus.r.id}　</b>屋面约 {focus.r.w.toFixed(1)} × {focus.r.h.toFixed(1)} m　
+                    {focus.adjacent.map((q) => q.id).join(' / ')}
+                    <br />
+                    四边灰度差 {focus.edges.map((row) => row[0].toFixed(1)).join(' · ')}。
+                    {focus.reason
+                      ? '暂不放置门窗。'
+                      : details
+                        ? '拟设一门、' + focus.windows.length + ' 扇窗。'
+                        : '门窗推演已关闭。'}
+                  </div>
+                ) : (
+                  <div className="ct-review">
+                    {!c.total
+                      ? '入口未定，仅提供院内观察。'
+                      : !details
+                        ? '已隐藏推演，保留候选体量。'
+                        : '模拟 ' +
+                          c.walls.length +
+                          ' 段墙 · ' +
+                          (c.gate.length ? '设示意门洞' : '入口留空') +
+                          '。点上方屋号查看立面。'}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </aside>
       </div>
-      <div className="vv-transit ct-transit">
-        <button className="ct-play" disabled={!allowed} onClick={play}>
-          {v.near
-            ? '由街入院'
-            : v.running
-              ? '暂停步行'
-              : v.free || (v.d >= c.total && c.total)
-                ? '重新入院'
-                : '由街入院'}
-        </button>
-        <button onClick={() => seek(0)} disabled={!c.total}>
-          巷口
-        </button>
-        <input
-          aria-label="入院进度"
-          type="range"
-          min={0}
-          max={c.total || 1}
-          step="any"
-          disabled={!allowed}
-          value={v.d}
-          onChange={(e) => seek(Number(e.target.value))}
-        />
-        <span>
-          {!allowed ? '自由观察' : v.free ? '自由步行' : v.d.toFixed(1) + ' / ' + c.total.toFixed(1) + ' m'}
-        </span>
-        <button onClick={() => seek(c.total)}>院心</button>
-      </div>
+      {!late && (
+        <div className="vv-transit ct-transit">
+          <button className="ct-play" disabled={!allowed} onClick={play}>
+            {v.near
+              ? '由街入院'
+              : v.running
+                ? '暂停步行'
+                : v.free || (v.d >= c.total && c.total)
+                  ? '重新入院'
+                  : '由街入院'}
+          </button>
+          <button onClick={() => seek(0)} disabled={!c.total}>
+            巷口
+          </button>
+          <input
+            aria-label="入院进度"
+            type="range"
+            min={0}
+            max={c.total || 1}
+            step="any"
+            disabled={!allowed}
+            value={v.d}
+            onChange={(e) => seek(Number(e.target.value))}
+          />
+          <span>
+            {!allowed ? '自由观察' : v.free ? '自由步行' : v.d.toFixed(1) + ' / ' + c.total.toFixed(1) + ' m'}
+          </span>
+          <button onClick={() => seek(c.total)}>院心</button>
+        </div>
+      )}
       <footer className="ax-row ax-spread">
         <small>
-          {mode}　·　拖动环视，W / S 进退，A / D 平移，方向键转向，按住 Shift 快走。手机可长按箭头。
+          {mode}　·　
+          {late
+            ? '搬迁后对照，按旧院号切换机位。'
+            : '拖动环视，W / S 进退，A / D 平移，方向键转向，按住 Shift 快走。手机可长按箭头。'}
         </small>
         <div className="ax-row">
           <button onClick={() => download('review')}>导出逐屋复核</button>

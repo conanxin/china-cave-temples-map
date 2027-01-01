@@ -5,6 +5,7 @@ import { clamp, privatePlates } from './village.ts'
 import { dated, fit, checks, imageURL, matrix, roads, roofs, scale, tile, yards, type Pt } from './valley.ts'
 
 type Props = {
+  oldRing?: Facade
   focus?: Facade
   court?: Court
   detail?: boolean
@@ -33,6 +34,7 @@ function drawPath(c: CanvasRenderingContext2D, path: Pt[], ink: string, width: n
   c.stroke()
 }
 export function ValleyMap({
+  oldRing,
   focus,
   court,
   detail,
@@ -203,6 +205,27 @@ export function ValleyMap({
       ctx.fillText(r.id, 0, 3)
       ctx.restore()
     }
+    if (oldRing) {
+      const ring = oldRing.r.ring
+      ctx.setLineDash([4 / zoom, 3 / zoom])
+      drawPath(ctx, [...ring, ring[0]], '#ffe488', 2 / zoom)
+      ctx.setLineDash([])
+      ring.forEach((a, i) => {
+        const b = ring[(i + 1) % 4]
+        ctx.save()
+        ctx.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        ctx.scale(1 / zoom, 1 / zoom)
+        ctx.fillStyle = '#14332f'
+        ctx.beginPath()
+        ctx.arc(0, 0, 7.5, 0, 2 * Math.PI)
+        ctx.fill()
+        ctx.fillStyle = '#ffe488'
+        ctx.font = 'bold 11px monospace'
+        ctx.textAlign = 'center'
+        ctx.fillText(String(i + 1), 0, 4)
+        ctx.restore()
+      })
+    }
     if (points) {
       for (const [j, set] of [fit, checks].entries())
         set.forEach(([x, y, u, v], i) => {
@@ -274,6 +297,7 @@ export function ValleyMap({
       ctx.fillText(caption, 10, 18)
     }
   }, [
+    oldRing,
     focus,
     court,
     detail,

@@ -101,7 +101,7 @@ const shades: Record<string, string[]> = {
   t: ['#896f56', '#9a7f67', '#816555'],
   r: ['#a24732', '#914535', '#aa5640', '#983b2c'],
 }
-export function valleyModel(late: boolean, weak: boolean, detail?: boolean) {
+export function valleyModel(late: boolean, weak: boolean, detail?: boolean, drawRoads = true) {
   const realistic = detail && !late
   const terrain = realistic ? gradedTerrain : natural
   const surface = (x: number, z: number, lift = 0): V => [x, terrain(x, z) + lift, z]
@@ -183,7 +183,7 @@ export function valleyModel(late: boolean, weak: boolean, detail?: boolean) {
       }
     }
   coat(realistic ? 7 : 0)
-  roadPoints.forEach((path, i) => {
+  if (drawRoads) roadPoints.forEach((path, i) => {
     const width = i === 0 ? 1.93 : i === 5 ? 0.94 : 1.48
     const cross = (j: number, r: number, lift: number) => {
       const a = path[Math.max(0, j - 1)],

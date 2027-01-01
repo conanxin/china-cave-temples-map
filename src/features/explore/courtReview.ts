@@ -1,5 +1,6 @@
 import { courts, openGround, azimuth, type Court } from './courtPlan.ts'
 import { inside, ll, distance, polygon, scale, roofs, type Pt } from './valley.ts'
+import lateValues from './shifoEdges2016.json' with { type: 'json' }
 import values from './shifoEdges.json' with { type: 'json' }
 import frames from './shifoFrames.json' with { type: 'json' }
 
@@ -68,6 +69,7 @@ type Roof = (typeof roofs)[number]
 export const bayCount = (w: number) => Math.max(3, 1 + 2 * Math.round((w / 3.7 - 1) / 2))
 export const bayOffset = (w: number, j: number) => ((j + 0.5) / bayCount(w) - 0.5) * (w - 0.86)
 export const edgeLimit = 12
+const later: Record<string, number[][]> = lateValues
 const samples: Record<string, number[][]> = values
 function layout(r: Roof) {
   const adjacent = courts.filter((c) => c.houses.includes(r)),
@@ -119,7 +121,11 @@ function layout(r: Roof) {
   const door = bays.filter((b) => b.route).sort((a, b) => a.score - b.score)[0]
   const reason = hold || (!door ? '门前净空不足' : '')
   const windows = bays.filter((b) => door && b.clear && b !== door)
-  return { r, c, adjacent, edges, signal, side, door, windows, reason }
+  const revisit = edges.map(([before], i) => {
+    const [same, offset, peak] = later[r.id][i]
+    return { before, same, offset, peak }
+  })
+  return { r, c, adjacent, edges, signal, side, door, windows, reason, revisit }
 }
 export const facades = new Map(
   roofs.filter((r) => courts.some((c) => c.houses.includes(r))).map((r) => [r.id, layout(r)] as const),
@@ -160,6 +166,10 @@ export function reviewFeatures() {
         layer: '候选屋面',
         edge_contrast: f.edges.map((e) => e[0]).join(','),
         edges_ge12: f.signal,
+        contrast_2016: f.revisit.map((e) => e.same).join(','),
+        offset_px_2016: f.revisit.map((e) => e.offset).join(','),
+        peak_2016: f.revisit.map((e) => e.peak).join(','),
+        comparison: '旧屋面四边的灰度差，邻近峰值限法线正负两像素，存废未定',
         weak: r.weak,
         hold: f.reason,
         opening_count: door ? windows.length + 1 : 0,

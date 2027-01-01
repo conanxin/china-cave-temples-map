@@ -1,4 +1,4 @@
-"""Recompute image diagnostics from the unwarped z17 release-10 mosaic (not shipped)."""
+"""Recompute image diagnostics from a z17 release-10 or release-7072 mosaic (not shipped)."""
 from pathlib import Path
 from math import cos, sin, radians, floor
 from statistics import median
@@ -9,13 +9,18 @@ from PIL import Image
 HERE = Path(__file__).resolve().parents[1] / "src" / "features" / "explore"
 
 
-def audit(image, roofs, courts):
+def audit(image, roofs, courts, matrix=None):
     if image.size != (2048, 1536):
         raise ValueError("Expected 8 x 6 original 256px tiles, no resampling")
     grey = image.convert("L").load()
 
     def sample(x, y):
         # x and y refer to pixel edges, the sample centres are at half integers.
+        if matrix is not None:
+            # Canvas maps 2016 to 2011. Pull the sample back into the original 2016 raster.
+            a, b, c, d, e, f = matrix
+            det = a*d - b*c
+            x, y = ((x-e)*d - (y-f)*c)/det, ((y-f)*a - (x-e)*b)/det
         x -= .5
         y -= .5
         i, j = floor(x), floor(y)
@@ -52,6 +57,8 @@ def audit(image, roofs, courts):
 if __name__ == "__main__":
     data = json.loads((HERE/"shifo2011.json").read_text(encoding="utf8"))
     plan = json.loads((HERE/"shifoCourts.json").read_text(encoding="utf8"))
+    if sys.argv[2:] not in ([], ["--2016"]):
+        raise SystemExit("Usage: shifo_review.py mosaic.png [--2016]")
     with Image.open(sys.argv[1]) as source:
-        scores = audit(source, data["roofs"], plan)
+        scores = audit(source, data["roofs"], plan, data["matrix"] if "--2016" in sys.argv else None)
     print("{\n"+",\n".join(f'  "{r}": {json.dumps(s)}' for r,s in scores.items())+"\n}")
