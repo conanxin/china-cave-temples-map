@@ -265,6 +265,7 @@ export function Shifo({
                 {['石佛村', '戒台寺'][i]}
               </button>
             ))}
+            <button onClick={() => go('valley')}>2011 影像复原 ↗</button>
             <button onClick={() => go('sources')}>沿途读图 ↗</button>
             <button onClick={() => go('xishan')}>古道全线 ↗</button>
           </div>

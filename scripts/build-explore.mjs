@@ -34,6 +34,6 @@ const css = files
   .map((x) => x.source)
   .join('\n')
 if (!js || !css) throw Error('Missing script or stylesheet')
-const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>中国历史地理探索地图 · 石佛村分期漫游 0.11</title><style>body{margin:0} ${css}</style></head><body><div id="root"></div><script id="pilot" type="application/json">${JSON.stringify(pilot).replaceAll('<', '\\u003c')}</script><script id="reading-pages" type="application/json">${JSON.stringify(pages).replaceAll('<', '\\u003c')}</script><script>${js.replace(/<\\?\/script/gi, '<\\/script')}</script></body></html>`
+const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>中国历史地理探索地图 · 石佛村影像复原 0.12</title><style>body{margin:0} ${css}</style></head><body><div id="root"></div><script id="pilot" type="application/json">${JSON.stringify(pilot).replaceAll('<', '\\u003c')}</script><script id="reading-pages" type="application/json">${JSON.stringify(pages).replaceAll('<', '\\u003c')}</script><script>${js.replace(/<\\?\/script/gi, '<\\/script')}</script></body></html>`
 await writeFile(output, html)
 console.log('Private offline HTML written to', output)

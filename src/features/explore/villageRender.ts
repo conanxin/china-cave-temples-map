@@ -2,12 +2,18 @@ import * as T from 'three'
 import { ground, model } from './villageModel.ts'
 import { type View, type Site, type Epoch, frame, bridgeRise, clamp, buildings } from './village.ts'
 
-export function renderVillage(canvas: HTMLCanvasElement) {
+type WalkSource = {
+  marker: () => { x: number; z: number; lift: number; label: HTMLSpanElement } | null
+  model: (era: Epoch, hyp: boolean) => { positions: number[]; colors: number[] }
+  pose: (view: View) => { x: number; z: number; yaw: number }
+  elevation: (x: number, z: number) => number
+}
+export function renderVillage(canvas: HTMLCanvasElement, source?: WalkSource) {
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(52, 1, 0.11, 1950)
-  const sky = new T.Color('#e9e4ce')
+  const sky = new T.Color(source ? '#d4e4e5' : '#e9e4ce')
   scene.background = sky
-  scene.fog = new T.FogExp2(sky, 0.0039)
+  scene.fog = new T.FogExp2(sky, source ? 0.00255 : 0.0039)
   const ctx = canvas.getContext('webgl2', { antialias: true, alpha: false })
   const debug = ctx?.getExtension('WEBGL_debug_renderer_info')
   const software = !!(
@@ -32,12 +38,14 @@ export function renderVillage(canvas: HTMLCanvasElement) {
   sun.shadow.mapSize.setScalar(software ? 1024 : 2048)
   Object.assign(sun.shadow.camera, { left: -166, right: 166, top: 168, bottom: -168, near: 4, far: 720 })
   sun.shadow.camera.updateProjectionMatrix()
-  sun.shadow.normalBias = 0.12
-  sun.shadow.bias = -0.00018
+  sun.shadow.normalBias = source ? 0.32 : 0.12
+  sun.shadow.bias = source ? -0.00086 : -0.00018
   scene.add(land, new T.HemisphereLight('#f6fcff', '#e3c3a1', 1.92), sun, sun.target)
   let key = ''
   let fence: WebGLSync | null = null,
     queued = 0
+  let anchorX = Infinity,
+    anchorZ = Infinity
   function draw(site: Site, era: Epoch, hyp: boolean, v: View, early = false) {
     cancelAnimationFrame(queued)
     if (fence && ctx) {
@@ -50,7 +58,7 @@ export function renderVillage(canvas: HTMLCanvasElement) {
     }
     const id = [site, era, hyp, early].join('-')
     if (key !== id) {
-      const { positions, colors } = model(site, era, hyp, early)
+      const { positions, colors } = source ? source.model(era, hyp) : model(site, era, hyp, early)
       const mesh = new T.BufferGeometry()
       mesh.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
       mesh.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
@@ -73,8 +81,16 @@ export function renderVillage(canvas: HTMLCanvasElement) {
         canvas.height = h
       }
     }
-    const p = frame(site, v.d, 0, v.eye ? 7 : 18)
-    const y = ground(site, p.x, p.z)
+    const p = source ? source.pose(v) : frame(site, v.d, 0, v.eye ? 7 : 18)
+    const high = (x: number, z: number) => (source ? source.elevation(x, z) : ground(site, x, z))
+    const y = high(p.x, p.z)
+    if (source && gpu && (gpu.shadowMap.needsUpdate || Math.hypot(p.x - anchorX, p.z - anchorZ) > 80)) {
+      anchorX = p.x
+      anchorZ = p.z
+      sun.target.position.set(p.x, y, p.z)
+      sun.position.set(p.x - 162, y + 268, p.z + 143)
+      gpu.shadowMap.needsUpdate = true
+    }
     const yaw = p.yaw + v.yaw
     const r = v.eye ? 0 : v.radius
     const dx = Math.sin(yaw),
@@ -82,17 +98,25 @@ export function renderVillage(canvas: HTMLCanvasElement) {
     const x = p.x - r * Math.cos(v.tilt) * dx,
       z = p.z - r * Math.cos(v.tilt) * dz
     if (v.eye) {
-      const eye = y + 1.85 + (buildings(site, era, hyp).bridge ? bridgeRise(site, v.d) : 0)
+      const eye = y + 1.85 + (!source && buildings(site, era, hyp).bridge ? bridgeRise(site, v.d) : 0)
       camera.position.set(x, eye, z)
       camera.lookAt(x + dx, eye - Math.tan(v.tilt), z + dz)
     } else {
-      camera.position.set(x, Math.max(ground(site, x, z) + 6, y + 2 + r * Math.sin(v.tilt)), z)
+      camera.position.set(x, Math.max(high(x, z) + 6, y + 2 + r * Math.sin(v.tilt)), z)
       camera.lookAt(p.x, y + 2, p.z)
     }
     canvas.dataset.pose = [site, era, Math.round(v.d), v.eye, hyp, early].join('/')
     camera.aspect = w / h
     camera.fov = v.eye ? 70 : 49
     camera.updateProjectionMatrix()
+    const pin = source?.marker()
+    if (pin) {
+      camera.updateMatrixWorld()
+      const q = new T.Vector3(pin.x, high(pin.x, pin.z) + pin.lift, pin.z).project(camera)
+      pin.label.hidden = Math.abs(q.x) > 0.96 || Math.abs(q.y) > 0.93 || Math.abs(q.z) > 1
+      pin.label.style.left = (q.x + 1) * 50 + '%'
+      pin.label.style.top = (1 - q.y) * 50 + '%'
+    }
     if (gpu && ctx) {
       gpu.render(scene, camera)
       fence = ctx.fenceSync(ctx.SYNC_GPU_COMMANDS_COMPLETE, 0)

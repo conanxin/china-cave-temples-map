@@ -58,13 +58,9 @@ export function ground(site: Site, x: number, z: number) {
   const ratio = clamp((34 - Math.sqrt(best)) / 16, 0, 1) * 0.81
   return y + (height(p.x, p.z) - y) * ratio
 }
-export function model(site: Site, era: Epoch, hypothesis: boolean, early = false) {
+export function meshTools() {
   const positions: number[] = [],
     colors: number[] = []
-  const street = site === 'street',
-    plan = buildings(site, era, hypothesis)
-  const high = (x: number, z: number) => ground(site, x, z)
-  const anchor = (x: number, z: number, angle = 0, dy = 0): Base => ({ x, z, y: high(x, z) + dy, angle })
   let seed = 1703
   const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const pick = (a: string[]) => a[Math.floor(rnd() * a.length)]
@@ -149,6 +145,14 @@ export function model(site: Site, era: Epoch, hypothesis: boolean, early = false
       )
     }
   }
+  return { positions, colors, rnd, pick, tri, quad, block, oval, tree, world }
+}
+export function model(site: Site, era: Epoch, hypothesis: boolean, early = false) {
+  const { positions, colors, rnd, pick, tri, quad, block, oval, tree } = meshTools()
+  const street = site === 'street',
+    plan = buildings(site, era, hypothesis)
+  const high = (x: number, z: number) => ground(site, x, z)
+  const anchor = (x: number, z: number, angle = 0, dy = 0): Base => ({ x, z, y: high(x, z) + dy, angle })
   function boulder(o: Base, x: number, z: number, w: number, h: number, depth: number) {
     // Vary the rock silhouette independently of settlement and planting.
     const ring = (i: number, top: boolean) => {

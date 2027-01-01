@@ -298,7 +298,7 @@ export function ReadingDesk({ topic, read, at, g, line, go, walkAt, draft, gate 
         </div>
         <div className="ax-row">
           <button onClick={() => walkAt()}>返回漫游{at != null ? ' · ' + km(at) : ''}</button>
-          <button onClick={() => go('shifo')}>石佛村旧景</button>
+          <button onClick={() => go('valley')}>石佛村影像复原</button>
           <button onClick={gate}>牌楼复原 ↗</button>
           <button className="ax-primary" onClick={() => walkAt(d)}>
             从 {km(d)} 行进 →
