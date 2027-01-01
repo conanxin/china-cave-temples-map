@@ -225,3 +225,12 @@
     gap: 5px;
   }
 }
+@media (min-width: 901px) {
+  .ct .vv-layout {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .ct .vv-inspect {
+    min-height: 0;
+    overflow-y: auto;
+  }
+}

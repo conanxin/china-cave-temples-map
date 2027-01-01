@@ -74,3 +74,30 @@ test('逐屋复核导出分层且不重复，推演门窗保持未实测状态',
   assert.equal(markers.length, 150)
   assert.ok(markers.every((f) => f.properties.verified === false && f.properties.layer.startsWith('模拟')))
 })
+
+test('两期同边抽样按屋号去重，保留邻近峰值且不判定存废', () => {
+  const edges = list.flatMap((f) => f.revisit)
+  assert.equal(edges.length, 376)
+  assert(edges.every((e) => e.same <= e.peak && Number.isInteger(e.offset) && Math.abs(e.offset) <= 2))
+  const original = edges.filter((e) => e.before >= 12)
+  assert.deepEqual(
+    [
+      original.length,
+      original.filter((e) => e.same >= 12).length,
+      original.filter((e) => e.peak >= 12).length,
+    ],
+    [278, 112, 212],
+  )
+  const low = list.filter((f) => f.signal >= 2 && f.revisit.every((e) => e.before < 12 || e.peak < 12))
+  assert.deepEqual(
+    low.map((f) => f.r.id),
+    ['R011', 'R024', 'R208'],
+  )
+  const candidates = reviewFeatures().features.filter(
+    (f) => 'properties' in f && (f.properties as { layer: string }).layer === '候选屋面',
+  )
+  assert.equal(candidates.length, 94)
+  assert(
+    candidates.every((f) => 'properties' in f && (f.properties as { verified: boolean }).verified === false),
+  )
+})

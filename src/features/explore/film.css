@@ -1,0 +1,257 @@
+.ax .film h2 {
+  margin: 0;
+}
+.fl-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(304px, 25vw, 390px);
+  gap: 1.6vw;
+  align-items: start;
+}
+.fl-table {
+  background: #122b28;
+  color: #f6f4e7;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: 0 3px 9px #0a322315;
+}
+.fl-strip {
+  padding: 14px 16px 8px;
+  border-bottom: 1px solid #ffffff25;
+}
+.ax .fl-strip button,
+.fl-strip img {
+  width: 100%;
+  display: block;
+  position: relative;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  min-height: 34px;
+  cursor: crosshair;
+}
+.fl-strip button {
+  overflow: hidden;
+}
+.fl-strip i {
+  position: absolute;
+  border: 1.8px solid #ffbc73;
+  box-shadow: 0 0 0 1600px #132a2954;
+  min-width: 3px;
+}
+.fl-strip div {
+  display: flex;
+  justify-content: space-between;
+  font: 12px/1.5 monospace;
+  color: #c4d5cf;
+  margin-top: 6px;
+}
+.fl-menu,
+.fl-opt {
+  padding: 10px 16px;
+}
+.ax .fl-table button:not(.fl-strip button) {
+  background: #173932;
+  color: #ebf4ea;
+  border: 1px solid #48645e;
+}
+.ax .fl-table button:not(.fl-strip button)[aria-pressed='true'],
+.ax .fl-table button:not(.fl-strip button):hover {
+  background: #f5ecd5;
+  color: #193e35;
+}
+.ax .fl-table button:disabled {
+  opacity: 0.45;
+}
+.fl-box {
+  position: relative;
+  background: #152e2c;
+}
+.fl-box canvas {
+  display: block;
+  width: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.fl-box canvas:active {
+  cursor: grabbing;
+}
+.fl-box span {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  font-size: 12px;
+  pointer-events: none;
+  padding: 3px 8px;
+  background: #0f2724da;
+  border-radius: 3px;
+}
+.fl-box span + span {
+  left: auto;
+  right: 14px;
+}
+.fl-slide {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 16px 0;
+}
+.ax .fl-slide input {
+  padding: 0;
+  flex: 1;
+  accent-color: #ffbd77;
+  cursor: ew-resize;
+}
+.fl-opt label {
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  margin-right: 10px;
+}
+.fl-opt input {
+  accent-color: #196b5e;
+}
+.fl-hint {
+  font-size: 13px;
+  color: #ccd9d0;
+  padding: 0 16px 14px;
+  min-height: 39px;
+}
+.fl-notes {
+  padding: 0 6px;
+}
+.fl-chap {
+  padding: 11px 0 5px;
+  color: var(--clay);
+  letter-spacing: 0.12em;
+  font-size: 12px;
+  border-top: 1px solid #a0aca1;
+}
+.ax .fl-notes h3 {
+  font-size: 21px;
+}
+.ax .fl-notes p {
+  margin: 8px 0 15px;
+  line-height: 1.82;
+  color: #3b534e;
+}
+.fl-stats {
+  display: flex;
+  gap: 16px;
+  margin: 13px 0;
+}
+.fl-stats strong,
+.fl-stats small {
+  display: block;
+}
+.fl-stats strong {
+  font: 29px Georgia;
+  color: var(--sea);
+}
+.fl-notes details {
+  margin: 16px auto 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.fl-notes summary {
+  cursor: pointer;
+  color: var(--sea);
+}
+.ax .fl-primary,
+.ax .fl-notes button,
+.ax .ct button.ct-return {
+  background: var(--sea);
+  color: #fff;
+  border-color: var(--sea);
+}
+.ax .fl-primary:hover,
+.ax .fl-notes button:hover,
+.ax .ct button.ct-return:hover {
+  background: #123f36;
+}
+.ax .ct-after {
+  padding: 12px 14px;
+}
+.ax .ct-after p {
+  font-size: 13px;
+}
+.ax .ct .vv-full button[aria-pressed='true'] {
+  background: #9c462d;
+  color: white;
+}
+@media (max-width: 940px) {
+  .fl-body {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .fl-notes {
+    padding: 0 3px;
+  }
+}
+@media (max-width: 580px) {
+  .ax .fl-menu,
+  .ax .fl-opt {
+    padding: 8px;
+    gap: 6px;
+  }
+  .fl-strip {
+    padding: 8px;
+  }
+  .fl-strip div {
+    font-size: 10px;
+  }
+  .fl-opt label {
+    margin: 0;
+    font-size: 12px;
+  }
+  .fl-slide {
+    padding: 8px 8px 0;
+  }
+  .ax .fl-table button:not(.fl-strip button) {
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+  .fl-hint {
+    padding: 0 10px 10px;
+    font-size: 12px;
+  }
+  .fl-menu > div {
+    gap: 5px;
+  }
+  .fl-box span {
+    font-size: 11px;
+    top: 8px;
+    left: 8px;
+  }
+  .fl-box span + span {
+    left: auto;
+    right: 8px;
+  }
+}
+.ct-after table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-top: 6px;
+  font:
+    13px/1.65 ui-monospace,
+    monospace;
+  text-align: right;
+}
+.ct-after td,
+.ct-after th {
+  border-bottom: 1px solid var(--line);
+  padding: 1px 4px;
+  text-align: right;
+}
+.ct-after th,
+.ct-after label {
+  font: 12px/1.5 system-ui;
+  color: var(--sea);
+}
+.ax .ct-after p {
+  line-height: 1.55;
+  margin: 6px 0 9px;
+}
