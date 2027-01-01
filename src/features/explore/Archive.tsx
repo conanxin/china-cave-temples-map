@@ -1,5 +1,6 @@
 import { exportArchive, mergeArchive } from './archivePack'
-import { useState, useRef, useMemo } from 'react'
+import { library, type Photo } from './album'
+import { useEffect, useState, useRef, useMemo } from 'react'
 import type { Walks } from './useWalks'
 import { km, summary, windowLegs, covered, flightPath, zones, gpx, type Walk } from './walk'
 import { type Mark, today, missions } from './journey'
@@ -247,12 +248,14 @@ function Recorder({ api: a }: { api: Walks }) {
   )
 }
 export function Archive({
+  openPhoto,
   merge,
   walk,
   items,
   marks,
   go,
 }: {
+  openPhoto: (code: string, id: string) => void
   merge: (i: Entry[], m: Mark[]) => void
   walk: Walks
   items: Entry[]
@@ -263,11 +266,34 @@ export function Archive({
     [which, filter] = useState('全部')
   const file = useRef<HTMLInputElement>(null)
   const [msg, say] = useState('')
+  const [photos, show] = useState<Photo[]>([])
+  const [albumError, warn] = useState(false)
+  useEffect(() => {
+    let live = true
+    library()
+      .then((v) => {
+        if (live) show(v)
+      })
+      .catch(() => {
+        if (live) warn(true)
+      })
+    return () => {
+      live = false
+    }
+  }, [])
   const visits = marks.filter((m) => m.kind === 'visit')
   const records = walk.walks.filter((w) => w.source !== '计划')
   const taskCount = missions(marks, items).filter((r) => r.steps.every((s) => s.done)).length
   const current = walk.walks.find((w) => w.id === walk.chosen) ?? walk.walks[0]
   const rows = [
+    ...photos.map((p) => ({
+      day: p.date,
+      code: p.code,
+      kind: '照片',
+      title: titleFor(p.code),
+      info: p.memo || p.file.name,
+      id: p.id,
+    })),
     ...walk.walks.map((w) => ({
       day: summary(w).day,
       code: '',
@@ -329,6 +355,7 @@ export function Archive({
         <section className="af-log">
           <div className="ax-row ax-spread">
             <h3>按日回顾</h3>
+            <button onClick={() => go('photos')}>摄影档案 ↗</button>
             <button onClick={() => go('tracks')}>管理足迹 ↗</button>
           </div>
           <input
@@ -339,12 +366,13 @@ export function Archive({
             placeholder="搜日期、地点、路线或手记"
           />
           <div className="ax-row">
-            {['全部', '轨迹', '到访', '手记'].map((v) => (
+            {['全部', '轨迹', '到访', '手记', '照片'].map((v) => (
               <button key={v} aria-pressed={which === v} onClick={() => filter(v)}>
                 {v}
               </button>
             ))}
           </div>
+          {albumError && <small>本机图库未能读取，照片暂不显示。</small>}
           <div className="af-list">
             {rows.map((r) => (
               <button
@@ -355,11 +383,12 @@ export function Archive({
                   if (r.kind === '轨迹') {
                     walk.pick(r.id)
                     document.querySelector('.af-card')?.scrollIntoView({ block: 'nearest' })
-                  } else go(r.code)
+                  } else if (r.kind === '照片') openPhoto(r.code, r.id)
+                  else go(r.code)
                 }}
               >
                 <small>
-                  {r.day}　·　{r.kind}　{r.code}
+                  {r.day || '日期待核'}　·　{r.kind}　{r.code}
                 </small>
                 <b>{r.title}</b>
                 <span>{r.info}</span>
@@ -396,7 +425,7 @@ export function Archive({
       <div className="af-transfer">
         <h3>迁移个人档案</h3>
         <p>
-          合并已保存的手记、足迹和已收录的轨迹。文件可能包含精确位置和日期。照片、原图、配准点对、草稿及未结束的行程需另存。
+          合并已保存的手记、足迹和已收录的轨迹。文件可能包含精确位置和日期。请到摄影档案单独导出摄影包。配准图与点对、草稿及未结束的行程需另存。
         </p>
         <div className="ax-row">
           <button
@@ -448,7 +477,7 @@ export function Archive({
       <details>
         <summary>档案如何计算与迁移？</summary>
         <p>
-          有时间的轨迹按首点本地日期归档，否则用收录日。到访按实际日期，手记按观察日或保存日。日期相同不代表材料属于同一次调查。点击到访或手记可返回对应对象。
+          有时间的轨迹按首点本地日期归档，否则用收录日。照片按手填拍摄日，未填的排在末尾。到访按实际日期，手记按观察日或保存日。日期相同不代表材料属于同一次调查。点击到访或手记可返回对应对象。
         </p>
         <p>
           记录采用 WGS84，经纬度折线距离不计垂直起伏。GPX

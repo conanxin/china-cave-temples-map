@@ -1,9 +1,11 @@
 import { type Cave, sourceURL } from './caveAdapter'
 import { type Pilot, distance, links, refNames, refs, fieldFor, steps, titleFor } from './evidenceLayers'
+import { period } from './epochs'
 import { Photos } from './PhotoPair'
 
 type Go = (s: string) => void
 export function Reading({ code, cave, pilot, go }: { code: string; cave?: Cave; pilot?: Pilot; go: Go }) {
+  const era = cave ? period(cave) : undefined
   const card = fieldFor(code)
   const urls = pilot?.urls ?? refs
   const point = cave?.points.find((p) => p.markerLabel === code)
@@ -49,7 +51,17 @@ export function Reading({ code, cave, pilot, go }: { code: string; cave?: Cave; 
         <>
           <p>{[cave.province, cave.prefecture, cave.county].filter(Boolean).join(' · ')}</p>
           <small>
-            {cave.mainPeriods.join('、') || '年代未录'}　/　{cave.points.length} 个核验点
+            {era?.label}
+            {era?.url && (
+              <>
+                {' '}
+                ·{' '}
+                <a href={era.url} target="_blank" rel="noreferrer">
+                  {era.source} ↗
+                </a>
+              </>
+            )}
+            　/　{cave.points.length} 个核验点
           </small>
           {cave.subpoints?.length ? (
             <div className="ax-row ax-members">
