@@ -1,3 +1,4 @@
+import { scenery, type Environment } from './landscape.ts'
 import { sample, type Grid, type XY } from './terrain.ts'
 import { clamp } from './flight.ts'
 import { rad, type Pose, type Line } from './trail.ts'
@@ -11,6 +12,7 @@ export function drawEye(
   c: Pose,
   eye: number,
   line?: Line,
+  environment?: Environment,
 ) {
   const { width: w, height: h } = ctx.canvas,
     fx = Math.min(w * 0.76, h * 1.47)
@@ -77,6 +79,7 @@ export function drawEye(
       data[i + 3] = 255
     }
   }
+  if (environment) scenery(environment, g, c, buf, depth, fx, horizon, z)
   ctx.putImageData(buf, 0, 0)
   function project(p: XY, height: number) {
     const dx = (p.x - c.x) * mx,

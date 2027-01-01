@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
+import { spherical } from './sphere'
 import type { Region } from './terrain'
 import type { Position } from './trail'
 import type { Pilot } from './evidenceLayers'
@@ -77,6 +78,7 @@ function Editor({
   )
 }
 export function Gallery({
+  tour,
   pilot,
   pose,
   open,
@@ -84,6 +86,7 @@ export function Gallery({
   initialId,
   go,
 }: {
+  tour: (id: string) => void
   pilot?: Pilot
   pose?: Position
   open: (id: string, region: Region) => void
@@ -91,6 +94,7 @@ export function Gallery({
   initialId: string
   go: (s: string) => void
 }) {
+  const [sphere, identify] = useState('')
   const [code, select] = useState(initial),
     [all, set] = useState<Photo[]>([])
   const [date, time] = useState(''),
@@ -328,8 +332,20 @@ export function Gallery({
       </div>
       {a && src && (
         <>
+          {sphere === src && (
+            <button className="ax-primary" onClick={() => tour(a.id)}>
+              全景漫游 · 甲 ↗
+            </button>
+          )}
           <div className="nr-wipe">
-            <img src={src} alt={'甲 ' + a.file.name} />
+            <img
+              src={src}
+              onLoad={(e) => {
+                const i = e.currentTarget
+                identify(spherical(i.naturalWidth, i.naturalHeight) ? src : '')
+              }}
+              alt={'甲 ' + a.file.name}
+            />
             {b && next && (
               <>
                 <img

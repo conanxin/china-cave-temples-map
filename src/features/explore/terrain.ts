@@ -5,7 +5,7 @@ import kong from './dem/20.json' with { type: 'json' }
 
 export const reliefs = { west, '07A': north, '07B': south, '20': kong }
 export type Region = keyof typeof reliefs
-export type Grid = ReturnType<typeof decode>
+export type Grid = ReturnType<typeof decode> & { fine?: (p: XY) => number | undefined }
 export type XY = { x: number; y: number }
 export function decode(source: typeof west) {
   const data = Uint8Array.from(atob(source.data), (c) => c.charCodeAt(0))
@@ -20,6 +20,8 @@ export function localPoint(grid: Grid, lng: number, lat: number) {
   return { x: ((lng - grid.west) * 3600) / (grid.w - 1), y: ((grid.north - lat) * 3600) / (grid.h - 1) }
 }
 export function sample(g: Grid, { x, y }: XY) {
+  const precise = g.fine?.({ x, y })
+  if (precise !== undefined) return precise
   const c = Math.min(g.w - 1, Math.max(0, x * (g.w - 1))),
     r = Math.min(g.h - 1, Math.max(0, y * (g.h - 1)))
   const left = Math.min(g.w - 2, Math.floor(c)),

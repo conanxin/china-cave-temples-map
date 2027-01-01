@@ -30,6 +30,7 @@ import { Roads } from './Roads'
 import { Gallery } from './Gallery'
 import { discoveries } from './epochs'
 import './horizon.css'
+import { PanoramaTour } from './PanoramaTour'
 import { Traverse } from './Traverse'
 import type { Position } from './trail'
 import './traverse.css'
@@ -85,6 +86,7 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
   )
   const [marks, setMarks] = useState<Mark[]>(base.marks ?? [])
   const [subject, setSubject] = useState('A1')
+  const [tourId, tour] = useState('')
   const [photoId, setPhotoId] = useState('')
   const [start, from] = useState<Region>('west')
   const [fromPhoto, refPhoto] = useState('')
@@ -120,6 +122,7 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
   const draft = drafts[keyFor(code)] ?? blank(code)
   const change = (d: Draft) => setDrafts((old) => ({ ...old, [keyFor(code)]: d }))
   const go = (target: string, pane = '图面', resume = false, terrain = false, mode = '') => {
+    if (target === 'pano') tour('')
     if (target === 'walk') {
       from('west')
       refPhoto('')
@@ -302,11 +305,11 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           </svg>
           <div>
             <h1>历史地理探索地图</h1>
-            <small>中国田野图志　/　探索版 0.7</small>
+            <small>中国田野图志　/　探索版 0.8</small>
           </div>
         </div>
         <nav>
-          {nav('walk', '漫游', code === 'walk')}
+          {nav('walk', '漫游', code === 'walk' || code === 'pano')}
           {nav('atlas', '山河', ['atlas', 'roads'].includes(code))}
           {nav(v.field, '西山田野', !board(code) && !cave)}
           {nav(v.cave, '全国石窟寺', !!cave)}
@@ -345,7 +348,22 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           <button onClick={() => go('archive')}>轨迹档案</button>
         </div>
       )}
-      {code === 'walk' ? (
+      {code === 'pano' ? (
+        <PanoramaTour
+          initial={tourId}
+          go={visit}
+          open={(id, region) => {
+            visit('walk')
+            from(region)
+            refPhoto(id)
+          }}
+          archive={(p) => {
+            visit('photos')
+            setPhotoId(p.id)
+            setSubject(p.code)
+          }}
+        />
+      ) : code === 'walk' ? (
         <Traverse
           walk={walk}
           start={start}
@@ -370,6 +388,10 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
         <Roads draft={draftQuestion} go={visit} marks={marks} items={items} />
       ) : code === 'photos' ? (
         <Gallery
+          tour={(id) => {
+            visit('pano')
+            tour(id)
+          }}
           pilot={pilot}
           pose={sight}
           open={(id, region) => {
