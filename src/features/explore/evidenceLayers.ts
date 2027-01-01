@@ -103,6 +103,7 @@ export const board = (code: string) =>
     'pano',
     'xishan',
     'sources',
+    'courts',
     'valley',
     'shifo',
   ].includes(code)

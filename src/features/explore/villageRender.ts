@@ -1,10 +1,12 @@
+import { surfaceMaterial } from './courtMaterial.ts'
 import * as T from 'three'
 import { ground, model } from './villageModel.ts'
 import { type View, type Site, type Epoch, frame, bridgeRise, clamp, buildings } from './village.ts'
 
 type WalkSource = {
+  walk?: () => { height: number; fov: number }
   marker: () => { x: number; z: number; lift: number; label: HTMLSpanElement } | null
-  model: (era: Epoch, hyp: boolean) => { positions: number[]; colors: number[] }
+  model: (era: Epoch, hyp: boolean) => { positions: number[]; colors: number[]; finishes?: number[] }
   pose: (view: View) => { x: number; z: number; yaw: number }
   elevation: (x: number, z: number) => number
 }
@@ -31,12 +33,21 @@ export function renderVillage(canvas: HTMLCanvasElement, source?: WalkSource) {
   }
   const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   mat.shadowSide = T.DoubleSide
+  if (source) surfaceMaterial(mat)
   const land = new T.Mesh(new T.BufferGeometry(), mat)
   land.receiveShadow = land.castShadow = true
   const sun = new T.DirectionalLight('#fff1d3', 2.05)
   sun.castShadow = true
   sun.shadow.mapSize.setScalar(software ? 1024 : 2048)
-  Object.assign(sun.shadow.camera, { left: -166, right: 166, top: 168, bottom: -168, near: 4, far: 720 })
+  const reach = source?.walk ? 58 : 166
+  Object.assign(sun.shadow.camera, {
+    left: -reach,
+    right: reach,
+    top: reach,
+    bottom: -reach,
+    near: 4,
+    far: 720,
+  })
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.normalBias = source ? 0.32 : 0.12
   sun.shadow.bias = source ? -0.00086 : -0.00018
@@ -58,8 +69,11 @@ export function renderVillage(canvas: HTMLCanvasElement, source?: WalkSource) {
     }
     const id = [site, era, hyp, early].join('-')
     if (key !== id) {
-      const { positions, colors } = source ? source.model(era, hyp) : model(site, era, hyp, early)
+      const build = source ? source.model(era, hyp) : model(site, era, hyp, early)
+      const { positions, colors } = build
       const mesh = new T.BufferGeometry()
+      if ('finishes' in build && Array.isArray(build.finishes))
+        mesh.setAttribute('finishUV', new T.Float32BufferAttribute(build.finishes, 3))
       mesh.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
       mesh.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
       mesh.computeVertexNormals()
@@ -84,7 +98,11 @@ export function renderVillage(canvas: HTMLCanvasElement, source?: WalkSource) {
     const p = source ? source.pose(v) : frame(site, v.d, 0, v.eye ? 7 : 18)
     const high = (x: number, z: number) => (source ? source.elevation(x, z) : ground(site, x, z))
     const y = high(p.x, p.z)
-    if (source && gpu && (gpu.shadowMap.needsUpdate || Math.hypot(p.x - anchorX, p.z - anchorZ) > 80)) {
+    if (
+      source &&
+      gpu &&
+      (gpu.shadowMap.needsUpdate || Math.hypot(p.x - anchorX, p.z - anchorZ) > reach * 0.5)
+    ) {
       anchorX = p.x
       anchorZ = p.z
       sun.target.position.set(p.x, y, p.z)
@@ -98,7 +116,10 @@ export function renderVillage(canvas: HTMLCanvasElement, source?: WalkSource) {
     const x = p.x - r * Math.cos(v.tilt) * dx,
       z = p.z - r * Math.cos(v.tilt) * dz
     if (v.eye) {
-      const eye = y + 1.85 + (!source && buildings(site, era, hyp).bridge ? bridgeRise(site, v.d) : 0)
+      const eye =
+        y +
+        (source?.walk?.().height ?? 1.85) +
+        (!source && buildings(site, era, hyp).bridge ? bridgeRise(site, v.d) : 0)
       camera.position.set(x, eye, z)
       camera.lookAt(x + dx, eye - Math.tan(v.tilt), z + dz)
     } else {
@@ -107,7 +128,7 @@ export function renderVillage(canvas: HTMLCanvasElement, source?: WalkSource) {
     }
     canvas.dataset.pose = [site, era, Math.round(v.d), v.eye, hyp, early].join('/')
     camera.aspect = w / h
-    camera.fov = v.eye ? 70 : 49
+    camera.fov = v.eye ? (source?.walk?.().fov ?? 70) : 49
     camera.updateProjectionMatrix()
     const pin = source?.marker()
     if (pin) {

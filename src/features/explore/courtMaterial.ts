@@ -1,0 +1,56 @@
+import type { MeshLambertMaterial } from 'three'
+// Physical metres in xy. The third channel is a material category, not photo colour.
+export function surfaceMaterial(mat: MeshLambertMaterial) {
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'attribute vec3 finishUV; varying vec3 finish;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfinish=finishUV;')
+    shader.fragmentShader =
+      `
+ varying vec3 finish;
+ float fleck(vec2 p) {
+ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
+ q+=dot(q,q.yzx+33.33);
+ return fract((q.x+q.y)*q.z);
+ }
+ float masonry(vec2 p,vec2 size,float stagger,float gap) {
+ vec2 cell=p/size;
+ cell.x+=stagger*mod(floor(cell.y),2.);
+ vec2 edge=(.5-abs(fract(cell)-.5))*size;
+ float insideTile=smoothstep(.001,gap,min(edge.x,edge.y));
+ return mix(.52,.86+.22*fleck(floor(cell)),insideTile);
+ }
+ ` +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+ #include <color_fragment>
+ vec2 p=finish.xy;
+ float group=finish.z;
+ float factor=1.;
+ float grain=fleck(floor(p*65.));
+ if(group>.5&&group<1.5){
+ factor=masonry(p,vec2(.44,.18),.5,.014)*(.965+.07*grain);
+ } else if(group>1.5&&group<2.5){
+ float wave=cos(p.x*33.);
+ factor=(.83+.16*wave)*(.91+.09*smoothstep(.0,.055,fract(p.y*3.)));
+ } else if(group>2.5&&group<3.5){
+ vec2 rough=p+vec2(sin(p.y*11.),cos(p.x*8.))*.018;
+ factor=masonry(rough,vec2(.56,.28),.43,.04)*(.9+.18*grain);
+ } else if(group>3.5&&group<4.5){
+ factor=masonry(p+sin(p.yx*17.)*.009,vec2(.61,.46),.48,.035)*(.89+.16*grain);
+ } else if(group>4.5&&group<5.5){
+ factor=masonry(p,vec2(.21,.34),.5,.017)*(.96+.08*grain);
+ } else if(group>5.5&&group<6.5){
+ factor=(.93+.08*cos(130.*p.x+sin(p.y*4.)))*masonry(p,vec2(.19,6.),0.,.009);
+ } else if(group>6.5&&group<7.5){
+ factor=masonry(p,vec2(.46,.37),.5,.017)*(.93+.14*grain);
+ } else if(group>7.5){
+ factor=.86+.1*grain+.12*fleck(floor(p*4.));
+ }
+ float sharp=1.-smoothstep(.016,.175,max(fwidth(p.x),fwidth(p.y)));
+ diffuseColor.rgb*=mix(1.,factor,sharp);
+ `,
+      )
+  }
+}

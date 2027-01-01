@@ -125,18 +125,18 @@ export function inside(p: Pt, ring: Pt[]) {
   }
   return hit
 }
+export const polygon = (ring: Pt[]) => {
+  const points = ring.map(ll)
+  if (
+    ring.reduce(
+      (s, [x, y], i) => s + x * ring[(i + 1) % ring.length][1] - y * ring[(i + 1) % ring.length][0],
+      0,
+    ) > 0
+  )
+    points.reverse()
+  return { type: 'Polygon', coordinates: [[...points, points[0]]] }
+}
 export function geojson(showWeak = true) {
-  const polygon = (ring: Pt[]) => {
-    const points = ring.map(ll)
-    if (
-      ring.reduce(
-        (s, [x, y], i) => s + x * ring[(i + 1) % ring.length][1] - y * ring[(i + 1) % ring.length][0],
-        0,
-      ) > 0
-    )
-      points.reverse()
-    return { type: 'Polygon', coordinates: [[...points, points[0]]] }
-  }
   const item = (id: string, kind: string, geometry: object, details = {}) => ({
     type: 'Feature',
     id,

@@ -1,8 +1,11 @@
+import type { Court } from './courtPlan.ts'
 import { useEffect, useRef, useState } from 'react'
 import { clamp, privatePlates } from './village.ts'
 import { dated, fit, checks, imageURL, matrix, roads, roofs, scale, tile, yards, type Pt } from './valley.ts'
 
 type Props = {
+  court?: Court
+  detail?: boolean
   here: Pt
   yaw: number
   route: number
@@ -28,6 +31,8 @@ function drawPath(c: CanvasRenderingContext2D, path: Pt[], ink: string, width: n
   c.stroke()
 }
 export function ValleyMap({
+  court,
+  detail,
   here,
   yaw,
   route,
@@ -40,7 +45,7 @@ export function ValleyMap({
   onPick,
 }: Props) {
   const el = useRef<HTMLCanvasElement>(null),
-    [zoom, change] = useState(1.84),
+    [zoom, change] = useState(court ? 5 : 1.84),
     [fix, pan] = useState<Pt | null>(null)
   const [tick, update] = useState(0),
     [size, resize] = useState(0)
@@ -140,7 +145,7 @@ export function ValleyMap({
       )
       for (const r of roofs) {
         if (!weak && r.weak) continue
-        const on = selected === r.id
+        const on = selected === r.id || court?.houses.some((h) => h.id === r.id)
         ctx.setLineDash(r.weak && !on ? [3 / zoom, 2 / zoom] : [])
         drawPath(
           ctx,
@@ -154,6 +159,13 @@ export function ValleyMap({
       yards.forEach((p, i) =>
         drawPath(ctx, p, '#8afad9', (selected === 'Y' + (i + 1) ? 3 : 1.2) / zoom, '#319c8b73'),
       )
+      if (court && detail) {
+        for (const line of court.walls) drawPath(ctx, line, '#ff9b62', 3 / zoom)
+        if (court.gate.length) drawPath(ctx, court.gate, '#f65547', 4 / zoom)
+        ctx.setLineDash([5 / zoom, 3 / zoom])
+        drawPath(ctx, court.path, '#73f5ff', 2.4 / zoom)
+        ctx.setLineDash([])
+      }
     }
     if (points) {
       for (const [j, set] of [fit, checks].entries())
@@ -226,6 +238,8 @@ export function ValleyMap({
       ctx.fillText(caption, 10, 18)
     }
   }, [
+    court,
+    detail,
     zoom,
     cx,
     cy,
@@ -296,7 +310,7 @@ export function ValleyMap({
         <button
           onClick={() => {
             pan(null)
-            change(1.84)
+            change(court ? 5 : 1.84)
             for (const [key, img] of tiles.current)
               if (img.complete && !img.naturalWidth) tiles.current.delete(key)
             update((n) => n + 1)
