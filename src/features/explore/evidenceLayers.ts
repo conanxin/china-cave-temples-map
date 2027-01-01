@@ -91,9 +91,19 @@ export const titleFor = (code: string) => {
   )
 }
 export const board = (code: string) =>
-  ['journal', 'tasks', 'tracks', 'archive', 'atlas', 'roads', 'photos', 'walk', 'pano', 'xishan'].includes(
-    code,
-  )
+  [
+    'journal',
+    'tasks',
+    'tracks',
+    'archive',
+    'atlas',
+    'roads',
+    'photos',
+    'walk',
+    'pano',
+    'xishan',
+    'sources',
+  ].includes(code)
 export const routeFor = (code: string, mode = '') =>
   '#/explore/' +
   (board(code)

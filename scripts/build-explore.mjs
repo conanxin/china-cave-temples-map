@@ -3,12 +3,15 @@ import react from '@vitejs/plugin-react'
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
-const [pilotFile, output] = process.argv.slice(2)
+const [pilotFile, output, sourceFile] = process.argv.slice(2)
 if (!pilotFile || !output)
-  throw Error('node scripts/build-explore.mjs <private-pilot.json> <private-output.html>')
+  throw Error(
+    'node scripts/build-explore.mjs <private-pilot.json> <private-output.html> [reading-pages.json]',
+  )
 const pilot = JSON.parse(await readFile(pilotFile, 'utf8'))
 if (pilot.schema !== 'cn-history-atlas/private-pilot/0.1' || pilot.visibility !== 'private')
   throw Error('Expected v0.1 private pilot')
+const pages = sourceFile ? JSON.parse(await readFile(sourceFile, 'utf8')) : null
 const result = await build({
   configFile: false,
   publicDir: false,
@@ -31,6 +34,6 @@ const css = files
   .map((x) => x.source)
   .join('\n')
 if (!js || !css) throw Error('Missing script or stylesheet')
-const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>中国历史地理探索地图 · 田野版 0.9</title><style>body{margin:0} ${css}</style></head><body><div id="root"></div><script id="pilot" type="application/json">${JSON.stringify(pilot).replaceAll('<', '\\u003c')}</script><script>${js.replace(/<\\?\/script/gi, '<\\/script')}</script></body></html>`
+const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>中国历史地理探索地图 · 文献版 0.10</title><style>body{margin:0} ${css}</style></head><body><div id="root"></div><script id="pilot" type="application/json">${JSON.stringify(pilot).replaceAll('<', '\\u003c')}</script><script id="reading-pages" type="application/json">${JSON.stringify(pages).replaceAll('<', '\\u003c')}</script><script>${js.replace(/<\\?\/script/gi, '<\\/script')}</script></body></html>`
 await writeFile(output, html)
 console.log('Private offline HTML written to', output)
