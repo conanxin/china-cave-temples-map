@@ -30,6 +30,9 @@ import { Roads } from './Roads'
 import { Gallery } from './Gallery'
 import { discoveries } from './epochs'
 import './horizon.css'
+import { Traverse } from './Traverse'
+import type { Position } from './trail'
+import './traverse.css'
 
 const initialView = {
   query: '',
@@ -83,6 +86,9 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
   const [marks, setMarks] = useState<Mark[]>(base.marks ?? [])
   const [subject, setSubject] = useState('A1')
   const [photoId, setPhotoId] = useState('')
+  const [start, from] = useState<Region>('west')
+  const [fromPhoto, refPhoto] = useState('')
+  const [sight, snap] = useState<Position>()
   const [active, select] = useState(base.active ?? -1)
   const noteAction = useCallback(
     (kind: Kind) => {
@@ -114,7 +120,12 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
   const draft = drafts[keyFor(code)] ?? blank(code)
   const change = (d: Draft) => setDrafts((old) => ({ ...old, [keyFor(code)]: d }))
   const go = (target: string, pane = '图面', resume = false, terrain = false, mode = '') => {
+    if (target === 'walk') {
+      from('west')
+      refPhoto('')
+    }
     if (target === 'photos') {
+      snap(undefined)
       setPhotoId('')
       if (!board(code)) setSubject(code)
     }
@@ -291,10 +302,11 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           </svg>
           <div>
             <h1>历史地理探索地图</h1>
-            <small>中国田野图志　/　探索版 0.6</small>
+            <small>中国田野图志　/　探索版 0.7</small>
           </div>
         </div>
         <nav>
+          {nav('walk', '漫游', code === 'walk')}
           {nav('atlas', '山河', ['atlas', 'roads'].includes(code))}
           {nav(v.field, '西山田野', !board(code) && !cave)}
           {nav(v.cave, '全国石窟寺', !!cave)}
@@ -333,12 +345,42 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           <button onClick={() => go('archive')}>轨迹档案</button>
         </div>
       )}
-      {code === 'atlas' ? (
+      {code === 'walk' ? (
+        <Traverse
+          walk={walk}
+          start={start}
+          initialId={fromPhoto}
+          pilot={pilot}
+          items={items}
+          append={(n) => {
+            setItems((old) => [n, ...old])
+            message('现场手记已加入档案。')
+          }}
+          go={visit}
+          photo={(s, id, at) => {
+            visit('photos')
+            setSubject(s)
+            setPhotoId(id)
+            snap(at)
+          }}
+        />
+      ) : code === 'atlas' ? (
         <TerrainAtlas go={visit} marks={marks} />
       ) : code === 'roads' ? (
         <Roads draft={draftQuestion} go={visit} marks={marks} items={items} />
       ) : code === 'photos' ? (
-        <Gallery go={visit} initial={subject} initialId={photoId} />
+        <Gallery
+          pilot={pilot}
+          pose={sight}
+          open={(id, region) => {
+            visit('walk')
+            from(region)
+            refPhoto(id)
+          }}
+          go={visit}
+          initial={subject}
+          initialId={photoId}
+        />
       ) : code === 'archive' ? (
         <Archive
           openPhoto={(code, id) => {
@@ -356,7 +398,7 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           go={(c, mode) => go(c, mode ? '图面' : '详情', false, false, mode ?? 'auto')}
         />
       ) : code === 'tasks' ? (
-        <RouteList {...progress} />
+        <RouteList {...progress} nearby={() => visit('walk')} />
       ) : code === 'tracks' ? (
         <Tracks marks={marks} update={setMarks} go={(s) => go(s, '详情')} pilot={pilot} />
       ) : journal ? (
@@ -536,6 +578,14 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
                       onClick={() => chooseSurface('3d')}
                     >
                       三维漫游
+                    </button>
+                    <button
+                      onClick={() => {
+                        visit('walk')
+                        from(region)
+                      }}
+                    >
+                      第一人称
                     </button>
                     <button aria-pressed={v.surface === 'align'} onClick={() => chooseSurface('align')}>
                       历史图配准

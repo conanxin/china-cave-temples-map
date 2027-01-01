@@ -13,7 +13,14 @@ type Progress = {
   select: (n: number) => void
   jump: (s: Step) => void
 }
-export function RouteList({ marks, items, active, select, jump }: Progress) {
+export function RouteList({
+  marks,
+  items,
+  active,
+  select,
+  jump,
+  nearby,
+}: Progress & { nearby?: () => void }) {
   const routes = missions(marks, items)
   return (
     <section className="ax-book xa-missions">
@@ -21,6 +28,11 @@ export function RouteList({ marks, items, active, select, jump }: Progress) {
         田野练习　/　{routes.filter((r) => r.steps.every((s) => s.done)).length} 组完成
       </div>
       <h2>探索任务</h2>
+      {nearby && (
+        <button className="ax-primary" onClick={nearby}>
+          第一人称漫游与附近任务 ↗
+        </button>
+      )}
       <p>从感兴趣的问题开始。完成对应操作后，进度会自动更新。删除关联足迹会重新计算进度。</p>
       <div className="xa-route-grid">
         {routes.map(({ name, why, steps }, i) => {

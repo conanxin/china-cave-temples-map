@@ -1,5 +1,6 @@
+import { validPosition, type Position } from './trail.ts'
 import { validCode } from './evidenceLayers.ts'
-export type Photo = { id: string; code: string; date: string; memo: string; file: File }
+export type Photo = { id: string; code: string; date: string; memo: string; file: File; position?: Position }
 const schema = 'atlas-photos/1'
 export const types = ['image/jpeg', 'image/png', 'image/webp']
 export function library(change?: { put?: Photo[]; add?: Photo[]; drop?: string }) {
@@ -57,6 +58,7 @@ export async function unpack(file: Blob) {
       !r.id ||
       ids.has(r.id) ||
       !validCode(r.code) ||
+      (r.position !== undefined && !validPosition(r.position)) ||
       !types.includes(r.type) ||
       !Number.isSafeInteger(r.size) ||
       r.size <= 0 ||
@@ -69,6 +71,7 @@ export async function unpack(file: Blob) {
     result.push({
       code: r.code,
       date: r.date,
+      ...(r.position ? { position: r.position } : {}),
       id: r.id,
       memo: r.memo,
       file: new File([file.slice(start, start + r.size)], r.name, { type: r.type, lastModified: r.modified }),

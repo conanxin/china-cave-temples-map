@@ -132,6 +132,9 @@ export function Roads({
           <h2>穿过石佛村</h2>
         </div>
         <div className="ax-row">
+          <button className="ax-primary" onClick={() => go('walk')}>
+            沿古道行进 ↗
+          </button>
           <button onClick={() => go('atlas')}>全国山河</button>
           <button onClick={() => go('photos')}>摄影档案</button>
         </div>

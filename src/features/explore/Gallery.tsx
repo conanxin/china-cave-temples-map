@@ -1,4 +1,8 @@
 import { useEffect, useState, useRef } from 'react'
+import type { Region } from './terrain'
+import type { Position } from './trail'
+import type { Pilot } from './evidenceLayers'
+import { LocatePhoto } from './LocatePhoto'
 import { caves } from './caveAdapter'
 import { titleFor, field } from './evidenceLayers'
 import { pairStorage, usePhoto } from './PhotoPair'
@@ -15,6 +19,7 @@ function Tile({ photo, slot, onClick }: { photo: Photo; slot: string; onClick: (
     <button className="nr-thumb" aria-pressed={!!slot} onClick={onClick}>
       {url && <img src={url} loading="lazy" alt={photo.file.name} />}
       <b>
+        {photo.position ? '◎ ' : ''}
         {slot && slot + '　'}
         {photo.date || '日期待核'}
       </b>
@@ -72,10 +77,16 @@ function Editor({
   )
 }
 export function Gallery({
+  pilot,
+  pose,
+  open,
   initial,
   initialId,
   go,
 }: {
+  pilot?: Pilot
+  pose?: Position
+  open: (id: string, region: Region) => void
   initial: string
   initialId: string
   go: (s: string) => void
@@ -182,8 +193,10 @@ export function Gallery({
       set(await library(drop ? { drop: photo.id } : { put: [photo] }))
       if (drop || photo.code !== code) choose(ids.filter((i) => i !== photo.id))
       note(drop ? '已移除。' : '已保存修改。')
+      return true
     } catch {
       note('修改未保存，请检查浏览器存储。')
+      return false
     } finally {
       wait(false)
     }
@@ -210,7 +223,10 @@ export function Gallery({
           <button onClick={() => go('archive')}>田野档案 ↗</button>
         </div>
       </div>
-      <p>照片留在当前浏览器。请手填拍摄日，可留空。原图保留自带信息，应用不读取 GPS，也不会登记到访。</p>
+      <p>
+        照片留在当前浏览器。请手填拍摄日，可留空。原图保留自带信息，应用不读取照片的
+        GPS。可在下方选图后手动标注机位。
+      </p>
       <div className="nr-origin">
         <div className="ax-row">
           <select disabled={busy} aria-label="照片归属" value={code} onChange={(ev) => jump(ev.target.value)}>
@@ -275,7 +291,9 @@ export function Gallery({
         </button>
       </div>
       <p>
-        <small>摄影包单独迁移，包含原图和说明。合并时同编号保留本机版本。常规档案 JSON 不含照片。</small>
+        <small>
+          摄影包单独迁移，包含原图、机位和说明。合并时同编号保留本机版本。常规档案 JSON 不含照片。
+        </small>
       </p>
       <div className="nr-meta" role="status">
         {status}
@@ -338,6 +356,7 @@ export function Gallery({
               <button onClick={() => choose([b.id, a.id])}>交换</button>
             </div>
           )}
+          <LocatePhoto key={a.id} photo={a} pilot={pilot} pose={pose} busy={busy} save={save} open={open} />
           {selected.map((photo) => (
             <Editor key={photo.id} photo={photo} busy={busy} save={save} />
           ))}
