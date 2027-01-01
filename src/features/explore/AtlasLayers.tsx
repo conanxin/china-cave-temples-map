@@ -8,11 +8,11 @@ import s from './layers/07B.webp'
 import east from './layers/20.webp'
 import old from './layers/peiping.webp'
 import large from './layers/vicinity.webp'
-const images = { west, '07A': n, '07B': s, '20': east }
+export const images = { west, '07A': n, '07B': s, '20': east }
 const dates = { west: '10 月 28 日', '07A': '10 月 3 日', '07B': '10 月 3 日', '20': '10 月 2 日' }
 const names = ['地形', '卫星', '1957 北平'] as const
 const sheet = 'https://maps.lib.utexas.edu/maps/ams/china/txu-oclc-10552568-nj50-2.jpg'
-function useImage(url: string) {
+export function useImage(url: string) {
   const [img, set] = useState<HTMLImageElement>()
   useEffect(() => {
     if (!url) return
