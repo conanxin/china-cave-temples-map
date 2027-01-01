@@ -95,7 +95,7 @@ function Profile({ line, g, d, seek }: { line: Line; g: Grid; d: number; seek: (
   )
 }
 
-function Plate({ url, title, rotate }: { url: string; title: string; rotate: boolean }) {
+export function Plate({ url, title, rotate }: { url: string; title: string; rotate: boolean }) {
   const [zoom, z] = useState(1)
   const frame = useRef<HTMLDivElement>(null)
   const pan = useRef<{ x: number; y: number } | null>(null)
@@ -298,6 +298,7 @@ export function ReadingDesk({ topic, read, at, g, line, go, walkAt, draft, gate 
         </div>
         <div className="ax-row">
           <button onClick={() => walkAt()}>返回漫游{at != null ? ' · ' + km(at) : ''}</button>
+          <button onClick={() => go('shifo')}>石佛村旧景</button>
           <button onClick={gate}>牌楼复原 ↗</button>
           <button className="ax-primary" onClick={() => walkAt(d)}>
             从 {km(d)} 行进 →
