@@ -1,7 +1,7 @@
 import {
   forCourt,
   approach,
-  notes,
+  notes as notesByCourt,
   frames1967,
   framesGeo,
   reviewFeatures,
@@ -14,6 +14,23 @@ import { inside, distance, worldAt, routes, ll, type Pt } from './valley.ts'
 import { clamp } from './village.ts'
 import './valley.css'
 import './courts.css'
+import { camera, priorities, jsonFile, roads } from './sight.ts'
+import { groundImage } from './Sight.tsx'
+function aimed(t: (typeof priorities)[number]) {
+  return { ...station(t.index, t.range), p: t.p, yaw: t.yaw, tilt: -0.065, focus: t.focus }
+}
+type Sample = {
+  v: ReturnType<typeof station>
+  late: boolean
+  light: number
+  source: number
+  mix: number
+  fov: number
+  wipe: boolean
+  notes: string
+  frame: number[]
+  scale: number
+}
 
 function station(index: number, d = 0) {
   const c = courts[index]
@@ -52,11 +69,85 @@ const movement = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arro
 export function Courts({
   go,
   draft,
+  photo = false,
 }: {
+  photo?: boolean
   go: (code: string) => void
   draft: (code: string, text: string) => void
 }) {
-  const [v, set] = useState(() => station(7))
+  const [v, set] = useState(() => (photo ? aimed(priorities[1]) : station(7)))
+  const [fov, lens] = useState(69),
+    [mix, opacity] = useState(44),
+    [wipe, changeWipe] = useState(false)
+  const [source, selectSource] = useState(0),
+    [scale, magnify] = useState(1)
+  const [local, storeLocal] = useState<string[]>([]),
+    urls = useRef<string[]>([])
+  const [notes, annotate] = useState(''),
+    [samples, record] = useState<Sample[]>([])
+  const [failure, failed] = useState(-1)
+  useEffect(
+    () => () => {
+      urls.current.forEach((url) => URL.revokeObjectURL(url))
+    },
+    [],
+  )
+  const road = roads[source]
+  function stopKeys() {
+    held.current.clear()
+    move(false)
+  }
+  function snap() {
+    const el = canvas.current!
+    const still = { ...v, running: false }
+    stopKeys()
+    set(still)
+    record([
+      ...samples,
+      {
+        v: still,
+        late,
+        light,
+        source,
+        mix,
+        fov,
+        wipe,
+        notes,
+        scale,
+        frame: [el.clientWidth, el.clientHeight],
+      },
+    ])
+    annotate('')
+  }
+  function restoreSample(entry: Sample) {
+    stopKeys()
+    set(entry.v)
+    compare(entry.late)
+    illuminate(entry.light)
+    selectSource(entry.source)
+    opacity(entry.mix)
+    lens(entry.fov)
+    changeWipe(entry.wipe)
+    magnify(entry.scale)
+    annotate(entry.notes)
+  }
+  function exportSamples() {
+    jsonFile('石佛村_虚拟机位记录', {
+      schema: 'shifo-observations/1',
+      warning: '模拟站位，原片坐标未知。院号和屋号仅供检索。',
+      observations: samples.map(({ v, late, light, source, mix, fov, wipe, notes, frame, scale }) => ({
+        ...camera(v, fov, late),
+        image: roads[source]?.label ?? '本机图 ' + (source - roads.length + 1),
+        url: roads[source]?.source ?? null,
+        light,
+        frame,
+        scale,
+        mode: wipe ? 'wipe' : 'opacity',
+        mix,
+        notes,
+      })),
+    })
+  }
   const c = courts[v.index]
   const [details, toggle] = useState(true),
     [lines, trace] = useState(true),
@@ -65,13 +156,14 @@ export function Courts({
   const canvas = useRef<HTMLCanvasElement>(null)
   const engine = useRef<ReturnType<typeof import('./villageRender.ts').renderVillage> | null>(null)
   const [late, compare] = useState(false)
+  const view = photo ? camera(v, fov, late) : null
   const [compareIndex, selectRoof] = useState(0)
   const [ring, showRing] = useState(false)
   const [light, illuminate] = useState(0)
   const group = forCourt(c),
     focus = group[v.focus],
     target = group[compareIndex] ?? group[0]
-  const current = useRef({ v, details, light, late }),
+  const current = useRef({ v, details, light, late, fov }),
     drag = useRef<Pt | null>(null)
   const held = useRef(new Set<string>()),
     [active, move] = useState(false)
@@ -103,8 +195,8 @@ export function Courts({
           elevation: (x, z) =>
             !current.current.late && current.current.details ? gradedTerrain(x, z) : terrain(x, z),
           walk: () => ({
-            height: 1.63 + 0.025 * Math.sin(current.current.v.steps * 8.25),
-            fov: 69,
+            height: photo ? 1.63 : 1.63 + 0.025 * Math.sin(current.current.v.steps * 8.25),
+            fov: current.current.fov,
             light: current.current.light,
           }),
         })
@@ -125,9 +217,9 @@ export function Courts({
     }
   }, [])
   useEffect(() => {
-    current.current = { v, details, light, late }
+    current.current = { v, details, light, late, fov }
     paint()
-  }, [v, details, light, late])
+  }, [v, details, light, late, fov])
   function press(key: string) {
     if (current.current.late) return
     held.current.add(key)
@@ -253,7 +345,8 @@ export function Courts({
         <div>
           <span className="nr-meta">北京西山　/　石佛村　·　{late ? '2016 年 10 月' : '2011 年 2 月'}</span>
           <h2>
-            {late ? '原地回望' : '由街入院'}　<span>{late ? '搬迁后示意' : '旧村步行'}</span>
+            {photo ? '旧村机位对照' : late ? '原地回望' : '由街入院'}　
+            <span>{late ? '搬迁后示意' : '旧村步行'}</span>
           </h2>
         </div>
         <div className="ax-row">
@@ -269,6 +362,10 @@ export function Courts({
               </button>
             ))}
           </div>
+          <button className="ax-primary" onClick={() => go(photo ? 'courts' : 'rephoto')}>
+            {photo ? '逐屋漫游' : '地面照对照'} ↗
+          </button>
+          <button onClick={() => go('sight')}>牌坊两面 ↗</button>
           <button onClick={() => go('corona')}>1967 双片 ↗</button>
           <button onClick={() => go('valley')}>全村与分期 ↗</button>
           <button onClick={() => go('shifo')}>旧志与戒台寺 ↗</button>
@@ -295,6 +392,22 @@ export function Courts({
             }}
             onLostPointerCapture={() => (drag.current = null)}
           />
+          {photo && (
+            <div
+              className="sg-overlay"
+              style={wipe ? { clipPath: 'inset(0 ' + (100 - mix) + '% 0 0)' } : { opacity: mix / 100 }}
+            >
+              <img
+                key={source}
+                alt={road?.label ?? '本机照片'}
+                src={road ? groundImage(road.id) : local[source - roads.length]}
+                style={{ transform: 'scale(' + scale + ')' }}
+                onError={() => failed(source)}
+              />
+            </div>
+          )}
+          {photo && wipe && <i className="sg-rule" style={{ left: mix + '%' }} />}
+          {photo && <i className="sg-bearing" aria-hidden="true" />}
           <div className="vv-badge">
             <b>{c.id}</b>　
             {late ? (
@@ -318,7 +431,13 @@ export function Courts({
             )}
           </div>
           <div className="ax-row vv-full">
-            <button onClick={() => set({ ...v, eye: !v.eye, tilt: 0.035 })}>{v.eye ? '俯瞰' : '人视'}</button>
+            {photo ? (
+              <button onClick={() => opacity(mix ? 0 : 50)}>{mix ? '隐藏照片' : '叠加照片'}</button>
+            ) : (
+              <button onClick={() => set({ ...v, eye: !v.eye, tilt: 0.035 })}>
+                {v.eye ? '俯瞰' : '人视'}
+              </button>
+            )}
             <button aria-pressed={late} onClick={toggleYear}>
               {late ? '回 2011' : '看 2016'}
             </button>
@@ -352,7 +471,25 @@ export function Courts({
               ))}
             </div>
           )}
-          {!late && focus && (
+          {photo && (
+            <div className="ct-target">
+              {mix > 0 ? (
+                <>
+                  {road?.label ?? '本机照片'} · 机位未定
+                  <br />
+                </>
+              ) : null}
+              {view?.plan2011 ? (
+                <>
+                  2011 平面　{view.plan2011.roof} · 第 {view.plan2011.edge} 边　
+                  {view.plan2011.rangeM.toFixed(1)} m
+                </>
+              ) : (
+                '2011 平面　前方 100 m 无候选屋面'
+              )}
+            </div>
+          )}
+          {!photo && !late && focus && (
             <div className="ct-target">
               {focus.r.id}　{details ? focus.reason || '门窗为模拟位置' : '仅看体量'}
             </div>
@@ -382,6 +519,170 @@ export function Courts({
               ›
             </button>
           </div>
+          {photo && (
+            <div className="sg-photo">
+              <div className="ax-row">
+                {priorities.map((t) => (
+                  <button
+                    key={t.yard}
+                    aria-pressed={c.index === t.index && v.focus === t.focus}
+                    onClick={() => {
+                      stopKeys()
+                      set(aimed(t))
+                    }}
+                  >
+                    {t.yard} · {t.roof}
+                  </button>
+                ))}
+              </div>
+              <div className="sg-pick">
+                <select aria-label="地面照片" value={source} onChange={(e) => selectSource(+e.target.value)}>
+                  {roads.map((r, i) => (
+                    <option value={i} key={r.id}>
+                      {r.label}
+                    </option>
+                  ))}
+                  {local.map((u, i) => (
+                    <option value={roads.length + i} key={u}>
+                      本机图 {i + 1}
+                    </option>
+                  ))}
+                </select>
+                <label className="sg-upload">
+                  选本机图
+                  <input
+                    aria-label="载入本机照片"
+                    type="file"
+                    accept="image/jpeg,image/webp,image/png"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0]
+                      e.target.value = ''
+                      if (!file) return
+                      const url = URL.createObjectURL(file)
+                      urls.current.push(url)
+                      storeLocal([...local, url])
+                      selectSource(roads.length + local.length)
+                      opacity(50)
+                    }}
+                  />
+                </label>
+              </div>
+              {failure === source && <strong role="alert">无法读取此图，请另选 JPG、PNG 或 WebP。</strong>}
+              <div className="ax-row ax-spread">
+                <div className="ax-row">
+                  <button aria-pressed={!wipe} onClick={() => changeWipe(false)}>
+                    叠化
+                  </button>
+                  <button aria-pressed={wipe} onClick={() => changeWipe(true)}>
+                    卷帘
+                  </button>
+                </div>
+                <small>
+                  朝向 {view!.bearing.toFixed(1)}°　俯仰 {view!.pitch.toFixed(1)}°
+                </small>
+              </div>
+              <small className="sg-hit">
+                沿十字线朝向查找 2011 年平面上最近的屋面边，忽略高差和遮挡。
+                {view?.plan2011?.contrast && (
+                  <>
+                    该边灰度差从 {view.plan2011.contrast.before.toFixed(1)} 变为{' '}
+                    {view.plan2011.contrast.same.toFixed(1)}，2016 年邻近峰值{' '}
+                    {view.plan2011.contrast.peak.toFixed(1)}。
+                  </>
+                )}
+              </small>
+              <label className="sg-range">
+                {wipe ? '分界' : '照片'}
+                <input
+                  type="range"
+                  aria-label="照片占比"
+                  min="0"
+                  max="100"
+                  value={mix}
+                  onChange={(e) => opacity(+e.target.value)}
+                />
+                <span>{mix}%</span>
+              </label>
+              <label className="sg-range">
+                视场
+                <input
+                  type="range"
+                  aria-label="垂直视场"
+                  min="35"
+                  max="92"
+                  value={fov}
+                  onChange={(e) => lens(+e.target.value)}
+                />
+                <span>{fov}°</span>
+              </label>
+              <label className="sg-range">
+                缩放
+                <input
+                  type="range"
+                  aria-label="照片缩放"
+                  min=".6"
+                  max="2.4"
+                  step=".05"
+                  value={scale}
+                  onChange={(e) => magnify(+e.target.value)}
+                />
+                <span>{scale.toFixed(2)}×</span>
+              </label>
+              <small>
+                {road ? (
+                  <>
+                    <a href={road.source} target="_blank" rel="noreferrer">
+                      原文 ↗
+                    </a>
+                    　{road.note}
+                  </>
+                ) : (
+                  '照片仅在本页使用，导出不含图像和文件名。'
+                )}{' '}
+                模型站位仅供试比。
+              </small>
+              <input
+                aria-label="观察笔记"
+                placeholder="记下能对上和有疑问的地物…"
+                value={notes}
+                onChange={(e) => annotate(e.target.value)}
+              />
+              <div className="ax-row">
+                <button
+                  className="ax-primary"
+                  onClick={snap}
+                  disabled={mode.includes('失败') || mode.includes('载入') || failure === source}
+                >
+                  记下机位
+                </button>
+                <button disabled={!samples.length} onClick={exportSamples}>
+                  导出记录 ({samples.length})
+                </button>
+                <button
+                  onClick={() => {
+                    lens(69)
+                    magnify(1)
+                    opacity(44)
+                    changeWipe(false)
+                  }}
+                >
+                  重置镜头
+                </button>
+              </div>
+              {samples.length > 0 && (
+                <>
+                  <small>点编号回看。离开本页前请导出记录。</small>
+                  <div className="ax-row">
+                    {samples.map((s, i) => (
+                      <button key={i} title={s.notes} onClick={() => restoreSample(s)}>
+                        #{i + 1} {courts[s.v.index].id} · {s.late ? '2016' : '2011'}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
           <ValleyMap
             key={c.id}
             here={v.p}
@@ -410,7 +711,9 @@ export function Courts({
               else choose(byPoint(p).index)
             }}
           />
-          {late ? (
+          {photo ? (
+            <small className="sg-foot">{notesByCourt[c.index]} 选院或点击上方屋面调整机位。</small>
+          ) : late ? (
             <div className="ct-after">
               <h3>同一站位 · 2016 年 10 月</h3>
               <p>底图为配准后的 WorldView-3 影像。三维地表、树木与建筑为示意。旧院号只作索引，步行已暂停。</p>
@@ -523,7 +826,7 @@ export function Courts({
                 <b>
                   {c.id} · 约 {Math.round(c.area)} m²　
                 </b>
-                {notes[c.index]}
+                {notesByCourt[c.index]}
                 {focus ? (
                   <div className="ct-review">
                     <b>{focus.r.id}　</b>屋面约 {focus.r.w.toFixed(1)} × {focus.r.h.toFixed(1)} m　
@@ -607,7 +910,7 @@ export function Courts({
                     '　朝向 ' +
                     (((Math.round((v.yaw * 180) / Math.PI) % 360) + 360) % 360) +
                     '°',
-                  notes[c.index],
+                  notesByCourt[c.index],
                   focus
                     ? focus.r.id +
                       '　' +
