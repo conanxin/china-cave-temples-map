@@ -365,6 +365,7 @@ export function Courts({
           <button className="ax-primary" onClick={() => go(photo ? 'courts' : 'rephoto')}>
             {photo ? '逐屋漫游' : '地面照对照'} ↗
           </button>
+          <button onClick={() => go('cliff')}>过桥看龛 ↗</button>
           <button onClick={() => go('sight')}>牌坊两面 ↗</button>
           <button onClick={() => go('corona')}>1967 双片 ↗</button>
           <button onClick={() => go('valley')}>全村与分期 ↗</button>

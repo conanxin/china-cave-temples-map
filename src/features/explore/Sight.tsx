@@ -55,6 +55,7 @@ export function Sight({ go }: { go: (page: string) => void }) {
           <h2>石牌坊的两面</h2>
         </div>
         <div className="ax-row">
+          <button onClick={()=>go('cliff')}>过桥看龛 ↗</button>
           <button onClick={() => go('corona')}>1967 双片</button>
           <button onClick={() => go('courts')}>由街入院</button>
           <button className="ax-primary" onClick={() => go('rephoto')}>

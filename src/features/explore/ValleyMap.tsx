@@ -5,6 +5,9 @@ import { clamp, privatePlates } from './village.ts'
 import { dated, fit, checks, imageURL, matrix, roads, roofs, scale, tile, yards, type Pt } from './valley.ts'
 
 type Props = {
+  overlay?: (ctx: CanvasRenderingContext2D, zoom: number) => void
+  centre?: Pt
+  initialZoom?: number
   oldRing?: Facade
   focus?: Facade
   court?: Court
@@ -34,6 +37,9 @@ function drawPath(c: CanvasRenderingContext2D, path: Pt[], ink: string, width: n
   c.stroke()
 }
 export function ValleyMap({
+  overlay,
+  centre,
+  initialZoom,
   oldRing,
   focus,
   court,
@@ -50,7 +56,7 @@ export function ValleyMap({
   onPick,
 }: Props) {
   const el = useRef<HTMLCanvasElement>(null),
-    [zoom, change] = useState(court ? 5 : 1.84),
+    [zoom, change] = useState(initialZoom ?? (court ? 5 : 1.84)),
     [fix, pan] = useState<Pt | null>(null)
   const [tick, update] = useState(0),
     [size, resize] = useState(0)
@@ -62,7 +68,7 @@ export function ValleyMap({
   )
   const tiles = useRef(new Map<string, HTMLImageElement>())
   const drag = useRef<Pt | null>(null)
-  const [cx, cy] = fix ?? here
+  const [cx, cy] = fix ?? centre ?? here
   useEffect(() => {
     const ro = new ResizeObserver(() => resize((n) => n + 1))
     ro.observe(el.current!)
@@ -137,6 +143,26 @@ export function ValleyMap({
             const img = get(imageURL(i, col, row))
             if (img) ctx.drawImage(img, x, y, 256 + 0.38 / zoom, 256 + 0.38 / zoom)
           }
+      }
+      // Same 2016 release, shown at native z19 over the crossing. Retain the
+      // z17 overview wherever a detail tile is missing.
+      if (overlay && i === 1 && zoom >= 2.5) {
+        if (images.crossing19) {
+          const img = get(images.crossing19)
+          if (img) ctx.drawImage(img, 1024, 576, 192, 192)
+        } else if (!src) {
+          for (let dy = 0; dy < 3; dy++)
+            for (let dx = 0; dx < 3; dx++) {
+              const x = 1024 + 64 * dx,
+                y = 576 + 64 * dy
+              if (Math.abs(cx - x - 32) > w / zoom / 2 + 36 || Math.abs(cy - y - 32) > h / zoom / 2 + 36)
+                continue
+              const img = get(
+                imageURL(1, 0, 0).split('/tile/')[0] + '/tile/7072/19/' + (198729 + dy) + '/' + (431212 + dx),
+              )
+              if (img) ctx.drawImage(img, x, y, 64, 64)
+            }
+        }
       }
       ctx.restore()
     }
@@ -255,6 +281,7 @@ export function ValleyMap({
           }
         })
     }
+    if (outlines) overlay?.(ctx, zoom)
     ctx.translate(...(here as [number, number]))
     ctx.scale(1 / zoom, 1 / zoom)
     ctx.rotate(yaw)
@@ -297,6 +324,7 @@ export function ValleyMap({
       ctx.fillText(caption, 10, 18)
     }
   }, [
+    overlay,
     oldRing,
     focus,
     court,
@@ -318,7 +346,7 @@ export function ValleyMap({
     points,
   ])
   function magnify(z: number) {
-    change(clamp(z, 0.16, 7))
+    change(clamp(z, 0.16, overlay ? 15 : 7))
   }
   return (
     <div className="vv-aerial">
@@ -371,7 +399,7 @@ export function ValleyMap({
         <button
           onClick={() => {
             pan(null)
-            change(court ? 5 : 1.84)
+            change(initialZoom ?? (court ? 5 : 1.84))
             for (const [key, img] of tiles.current)
               if (img.complete && !img.naturalWidth) tiles.current.delete(key)
             update((n) => n + 1)
