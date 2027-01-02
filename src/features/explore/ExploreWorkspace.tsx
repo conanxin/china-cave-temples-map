@@ -32,6 +32,7 @@ import { discoveries } from './epochs'
 import './horizon.css'
 import { Xishan } from './Xishan'
 import { Shifo } from './Shifo'
+import { Cliff } from './Cliff.tsx'
 import { Sight } from './Sight.tsx'
 import { Corona } from './Corona.tsx'
 import { Courts } from './Courts.tsx'
@@ -311,7 +312,7 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           </svg>
           <div>
             <h1>历史地理探索地图</h1>
-            <small>中国田野图志　/　探索版 0.16</small>
+            <small>中国田野图志　/　探索版 0.17</small>
           </div>
         </div>
         <nav>
@@ -319,7 +320,8 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           {nav(
             'courts',
             '旧村',
-            code === 'sight' ||
+            code === 'cliff' ||
+              code === 'sight' ||
               code === 'rephoto' ||
               code === 'courts' ||
               code === 'corona' ||
@@ -365,7 +367,9 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           <button onClick={() => go('archive')}>轨迹档案</button>
         </div>
       )}
-      {code === 'sight' ? (
+      {code === 'cliff' ? (
+        <Cliff go={visit} />
+      ) : code === 'sight' ? (
         <Sight go={visit} />
       ) : code === 'rephoto' ? (
         <Courts key="rephoto" photo go={visit} draft={draftQuestion} />

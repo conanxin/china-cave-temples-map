@@ -101,9 +101,11 @@ const shades: Record<string, string[]> = {
   t: ['#896f56', '#9a7f67', '#816555'],
   r: ['#a24732', '#914535', '#aa5640', '#983b2c'],
 }
-export function valleyModel(late: boolean, weak: boolean, detail?: boolean, drawRoads = true) {
+export function valleyModel(late: boolean, weak: boolean, detail?: boolean, drawRoads = true,
+  patch?: { height:typeof natural; near:(x:number,z:number)=>boolean },
+) {
   const realistic = detail && !late
-  const terrain = realistic ? gradedTerrain : natural
+  const terrain = patch?.height ?? (realistic ? gradedTerrain : natural)
   const surface = (x: number, z: number, lift = 0): V => [x, terrain(x, z) + lift, z]
   const finishes: number[] = []
   function coat(tag: number, angle = 0) {
@@ -153,7 +155,9 @@ export function valleyModel(late: boolean, weak: boolean, detail?: boolean, draw
   }
   for (let j = -halfZ; j < halfZ; j++)
     for (let i = -halfX; i < halfX; i++) {
-      if (realistic && patches.has(cell(i, j))) {
+      if(patch?.near((i+.5)*step,(j+.5)*step)){
+        for(let a=0;a<12;a++)for(let b=0;b<12;b++)groundCell(i*step+a,j*step+b,1)
+      } else if (realistic && patches.has(cell(i, j))) {
         for (let a = 0; a < 4; a++)
           for (let b = 0; b < 4; b++) groundCell(i * step + a * sub, j * step + b * sub, sub)
       } else groundCell(i * step, j * step, step)
@@ -451,7 +455,7 @@ export function valleyModel(late: boolean, weak: boolean, detail?: boolean, draw
     const x = (roll() - 0.5) * 1860,
       z = (roll() - 0.43) * 1300
     const h = 3 + roll() * 7
-    if (masks.has(Math.floor(x / 6) + ',' + Math.floor(z / 6)) || tone(x, z, late) === 3) continue
+    if (patch?.near(x,z)||masks.has(Math.floor(x / 6) + ',' + Math.floor(z / 6)) || tone(x, z, late) === 3) continue
     const y = terrain(x, z)
     const near = Math.abs(z - 0.55 * x - 42) < 164
     if (!near && i > 1550) continue
@@ -464,7 +468,7 @@ export function valleyModel(late: boolean, weak: boolean, detail?: boolean, draw
     const p = roadPoints[0][Math.floor(roll() * roadPoints[0].length)]
     const x = p.x + roll() * 156 - 78,
       z = p.z + roll() * 156 - 78
-    if (tone(x, z, late) === 3 || masks.has(Math.floor(x / 6) + ',' + Math.floor(z / 6))) continue
+    if (patch?.near(x,z)||tone(x, z, late) === 3 || masks.has(Math.floor(x / 6) + ',' + Math.floor(z / 6))) continue
     const h = 2 + roll() * 4
     tree({ x, z, y: terrain(x, z) - h * 0.41, angle: 0 }, h)
   }

@@ -4,6 +4,7 @@ import { ground, model } from './villageModel.ts'
 import { type View, type Site, type Epoch, frame, bridgeRise, clamp, buildings } from './village.ts'
 
 type WalkSource = {
+  decorate?: (scene:T.Scene)=>()=>void
   walk?: () => { height: number; fov: number; light: number }
   marker: () => { x: number; z: number; lift: number; label: HTMLSpanElement } | null
   model: (era: Epoch, hyp: boolean) => { positions: number[]; colors: number[]; finishes?: number[] }
@@ -60,6 +61,7 @@ export function renderVillage(canvas: HTMLCanvasElement, source?: WalkSource) {
   sun.shadow.normalBias = source?.walk ? 0.039 : source ? 0.32 : 0.12
   sun.shadow.bias = source?.walk ? -0.000085 : source ? -0.00086 : -0.00018
   scene.add(land, daylight, sun, sun.target)
+  const clearDetails = gpu ? source?.decorate?.(scene) : undefined
   let key = ''
   let fence: WebGLSync | null = null,
     queued = 0
@@ -172,6 +174,7 @@ export function renderVillage(canvas: HTMLCanvasElement, source?: WalkSource) {
       cancelAnimationFrame(queued)
       if (fence) ctx?.deleteSync(fence)
       land.geometry.dispose()
+      clearDetails?.()
       mat.dispose()
       sun.shadow.dispose()
       gpu?.dispose()
