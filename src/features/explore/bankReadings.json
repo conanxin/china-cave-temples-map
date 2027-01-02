@@ -1,0 +1,594 @@
+{
+  "ties": [
+    [
+      1070.0,
+      524.5,
+      1069.0,
+      528.5
+    ],
+    [
+      978.5,
+      624.0,
+      977.0,
+      624.5
+    ],
+    [
+      1031.0,
+      562.0,
+      1028.0,
+      563.5
+    ]
+  ],
+  "offset": [
+    1.5,
+    -1.5
+  ],
+  "sensitivity": [
+    2.979,
+    2.113,
+    1.745
+  ],
+  "years": [
+    {
+      "year": 2011,
+      "readings": [
+        {
+          "width": 16,
+          "pct": 10,
+          "count": 23,
+          "level": 164.7,
+          "angle": 158.11,
+          "center": [
+            1085.457,
+            655.109
+          ],
+          "elongation": 5.95
+        },
+        {
+          "width": 16,
+          "pct": 15,
+          "count": 35,
+          "level": 149.0,
+          "angle": 158.89,
+          "center": [
+            1085.529,
+            655.557
+          ],
+          "elongation": 3.75
+        },
+        {
+          "width": 16,
+          "pct": 20,
+          "count": 45,
+          "level": 141.4,
+          "angle": 152.45,
+          "center": [
+            1085.122,
+            654.989
+          ],
+          "elongation": 2.75
+        },
+        {
+          "width": 14,
+          "pct": 10,
+          "count": 17,
+          "level": 168.3,
+          "angle": 154.97,
+          "center": [
+            1085.441,
+            654.853
+          ],
+          "elongation": 5.69
+        },
+        {
+          "width": 14,
+          "pct": 15,
+          "count": 26,
+          "level": 157.85,
+          "angle": 155.31,
+          "center": [
+            1085.346,
+            654.846
+          ],
+          "elongation": 5.21
+        },
+        {
+          "width": 14,
+          "pct": 20,
+          "count": 36,
+          "level": 145.0,
+          "angle": 155.64,
+          "center": [
+            1085.444,
+            654.889
+          ],
+          "elongation": 3.27
+        },
+        {
+          "width": 18,
+          "pct": 10,
+          "count": 30,
+          "level": 160.0,
+          "angle": 159.3,
+          "center": [
+            1085.367,
+            655.133
+          ],
+          "elongation": 6.48
+        },
+        {
+          "width": 18,
+          "pct": 15,
+          "count": 46,
+          "level": 145.0,
+          "angle": 158.74,
+          "center": [
+            1085.804,
+            655.326
+          ],
+          "elongation": 2.42
+        },
+        {
+          "width": 18,
+          "pct": 20,
+          "count": 61,
+          "level": 139.0,
+          "angle": 152.07,
+          "center": [
+            1085.221,
+            654.811
+          ],
+          "elongation": 2.29
+        }
+      ],
+      "roofs": [
+        {
+          "id": "R083",
+          "delta": 34.0,
+          "low": 17.0,
+          "high": 40.5
+        },
+        {
+          "id": "R084",
+          "delta": -1.5,
+          "low": -14.0,
+          "high": 33.0
+        },
+        {
+          "id": "R085",
+          "delta": 22.0,
+          "low": -14.5,
+          "high": 22.0
+        },
+        {
+          "id": "R086",
+          "delta": 43.5,
+          "low": 3.0,
+          "high": 43.5
+        },
+        {
+          "id": "R087",
+          "delta": 110.5,
+          "low": -46.0,
+          "high": 110.5
+        },
+        {
+          "id": "R088",
+          "delta": 21.5,
+          "low": -42.5,
+          "high": 30.0
+        },
+        {
+          "id": "R071",
+          "delta": 27.0,
+          "low": 1.0,
+          "high": 41.0
+        },
+        {
+          "id": "R072",
+          "delta": 21.0,
+          "low": 0.5,
+          "high": 21.0
+        },
+        {
+          "id": "R073",
+          "delta": 27.0,
+          "low": -8.0,
+          "high": 38.0
+        },
+        {
+          "id": "R091",
+          "delta": 22.0,
+          "low": 5.0,
+          "high": 44.5
+        },
+        {
+          "id": "R092",
+          "delta": 3.5,
+          "low": -10.0,
+          "high": 38.5
+        },
+        {
+          "id": "R093",
+          "delta": 53.0,
+          "low": -6.5,
+          "high": 55.0
+        }
+      ]
+    },
+    {
+      "year": 2013,
+      "readings": [
+        {
+          "width": 16,
+          "pct": 10,
+          "count": 23,
+          "level": 181.1,
+          "angle": 42.01,
+          "center": [
+            1088.826,
+            652.435
+          ],
+          "elongation": 1.94
+        },
+        {
+          "width": 16,
+          "pct": 15,
+          "count": 36,
+          "level": 154.0,
+          "angle": 102.37,
+          "center": [
+            1087.167,
+            652.194
+          ],
+          "elongation": 1.54
+        },
+        {
+          "width": 16,
+          "pct": 20,
+          "count": 45,
+          "level": 148.4,
+          "angle": 115.29,
+          "center": [
+            1086.111,
+            651.756
+          ],
+          "elongation": 1.7
+        },
+        {
+          "width": 14,
+          "pct": 10,
+          "count": 17,
+          "level": 189.6,
+          "angle": 35.12,
+          "center": [
+            1088.294,
+            652.765
+          ],
+          "elongation": 2.06
+        },
+        {
+          "width": 14,
+          "pct": 15,
+          "count": 26,
+          "level": 155.9,
+          "angle": 28.75,
+          "center": [
+            1087.769,
+            652.692
+          ],
+          "elongation": 1.51
+        },
+        {
+          "width": 14,
+          "pct": 20,
+          "count": 36,
+          "level": 150.0,
+          "angle": 117.35,
+          "center": [
+            1086.361,
+            652.0
+          ],
+          "elongation": 1.57
+        },
+        {
+          "width": 18,
+          "pct": 10,
+          "count": 29,
+          "level": 171.3,
+          "angle": 44.53,
+          "center": [
+            1089.103,
+            652.414
+          ],
+          "elongation": 2.45
+        },
+        {
+          "width": 18,
+          "pct": 15,
+          "count": 44,
+          "level": 151.95,
+          "angle": 106.87,
+          "center": [
+            1087.25,
+            651.705
+          ],
+          "elongation": 1.79
+        },
+        {
+          "width": 18,
+          "pct": 20,
+          "count": 60,
+          "level": 147.0,
+          "angle": 112.52,
+          "center": [
+            1086.067,
+            651.533
+          ],
+          "elongation": 1.7
+        }
+      ],
+      "roofs": [
+        {
+          "id": "R083",
+          "delta": 4.0,
+          "low": -8.5,
+          "high": 13.0
+        },
+        {
+          "id": "R084",
+          "delta": -9.5,
+          "low": -18.0,
+          "high": 33.5
+        },
+        {
+          "id": "R085",
+          "delta": 8.5,
+          "low": -6.0,
+          "high": 13.5
+        },
+        {
+          "id": "R086",
+          "delta": 19.0,
+          "low": 2.0,
+          "high": 38.5
+        },
+        {
+          "id": "R087",
+          "delta": -6.5,
+          "low": -9.5,
+          "high": 26.5
+        },
+        {
+          "id": "R088",
+          "delta": -5.0,
+          "low": -5.0,
+          "high": 17.0
+        },
+        {
+          "id": "R071",
+          "delta": -7.5,
+          "low": -13.5,
+          "high": 9.5
+        },
+        {
+          "id": "R072",
+          "delta": 17.0,
+          "low": 5.0,
+          "high": 55.5
+        },
+        {
+          "id": "R073",
+          "delta": -5.5,
+          "low": -10.5,
+          "high": 7.0
+        },
+        {
+          "id": "R091",
+          "delta": 9.0,
+          "low": -12.0,
+          "high": 15.0
+        },
+        {
+          "id": "R092",
+          "delta": 15.5,
+          "low": 14.5,
+          "high": 21.0
+        },
+        {
+          "id": "R093",
+          "delta": 43.5,
+          "low": -4.5,
+          "high": 51.5
+        }
+      ]
+    },
+    {
+      "year": 2016,
+      "readings": [
+        {
+          "width": 16,
+          "pct": 10,
+          "count": 23,
+          "level": 178.7,
+          "angle": 68.71,
+          "center": [
+            1082.212,
+            653.303
+          ],
+          "elongation": 2.3
+        },
+        {
+          "width": 16,
+          "pct": 15,
+          "count": 34,
+          "level": 163.65,
+          "angle": 67.8,
+          "center": [
+            1081.592,
+            653.436
+          ],
+          "elongation": 2.05
+        },
+        {
+          "width": 16,
+          "pct": 20,
+          "count": 45,
+          "level": 147.4,
+          "angle": 74.45,
+          "center": [
+            1082.008,
+            653.216
+          ],
+          "elongation": 2.01
+        },
+        {
+          "width": 14,
+          "pct": 10,
+          "count": 17,
+          "level": 183.3,
+          "angle": 68.66,
+          "center": [
+            1082.797,
+            653.143
+          ],
+          "elongation": 3.39
+        },
+        {
+          "width": 14,
+          "pct": 15,
+          "count": 26,
+          "level": 175.9,
+          "angle": 70.7,
+          "center": [
+            1081.809,
+            653.375
+          ],
+          "elongation": 2.45
+        },
+        {
+          "width": 14,
+          "pct": 20,
+          "count": 34,
+          "level": 163.8,
+          "angle": 67.8,
+          "center": [
+            1081.592,
+            653.436
+          ],
+          "elongation": 2.05
+        },
+        {
+          "width": 18,
+          "pct": 10,
+          "count": 29,
+          "level": 170.3,
+          "angle": 70.32,
+          "center": [
+            1081.593,
+            653.466
+          ],
+          "elongation": 2.14
+        },
+        {
+          "width": 18,
+          "pct": 15,
+          "count": 45,
+          "level": 148.0,
+          "angle": 74.45,
+          "center": [
+            1082.008,
+            653.216
+          ],
+          "elongation": 2.01
+        },
+        {
+          "width": 18,
+          "pct": 20,
+          "count": 58,
+          "level": 138.6,
+          "angle": 73.05,
+          "center": [
+            1081.851,
+            653.071
+          ],
+          "elongation": 1.87
+        }
+      ],
+      "roofs": [
+        {
+          "id": "R083",
+          "delta": -5.0,
+          "low": -8.0,
+          "high": 0.0
+        },
+        {
+          "id": "R084",
+          "delta": 8.0,
+          "low": -4.0,
+          "high": 10.0
+        },
+        {
+          "id": "R085",
+          "delta": 1.0,
+          "low": -4.5,
+          "high": 2.0
+        },
+        {
+          "id": "R086",
+          "delta": 2.0,
+          "low": -4.0,
+          "high": 2.0
+        },
+        {
+          "id": "R087",
+          "delta": 0.0,
+          "low": -2.0,
+          "high": 5.5
+        },
+        {
+          "id": "R088",
+          "delta": -3.0,
+          "low": -5.0,
+          "high": 0.0
+        },
+        {
+          "id": "R071",
+          "delta": -0.5,
+          "low": -9.0,
+          "high": 2.0
+        },
+        {
+          "id": "R072",
+          "delta": -2.5,
+          "low": -3.0,
+          "high": 8.0
+        },
+        {
+          "id": "R073",
+          "delta": 4.0,
+          "low": -8.0,
+          "high": 7.0
+        },
+        {
+          "id": "R091",
+          "delta": 15.0,
+          "low": -2.0,
+          "high": 15.0
+        },
+        {
+          "id": "R092",
+          "delta": 1.0,
+          "low": -17.0,
+          "high": 11.5
+        },
+        {
+          "id": "R093",
+          "delta": 0.0,
+          "low": -10.0,
+          "high": 8.0
+        }
+      ]
+    }
+  ]
+}

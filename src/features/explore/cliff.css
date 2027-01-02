@@ -323,3 +323,78 @@
     padding: 3px;
   }
 }
+.bk .bk-top {
+  padding: 10px 14px;
+  gap: 6px;
+}
+.bk-top button {
+  font-variant-numeric: tabular-nums;
+}
+.bk-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin: 2px 0 16px;
+}
+.bk article details {
+  margin: 13px 0;
+}
+.bk article p {
+  line-height: 1.75;
+}
+.bk .bk-action,
+.bk table {
+  margin-top: 12px;
+}
+.bk .bk-foot {
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+  margin-top: 14px;
+  font-size: 12px;
+}
+.bk .rv-legend span {
+  font-size: 12px;
+}
+.bk .rv-control input {
+  min-width: 0;
+}
+.rv .rv-lights {
+  padding: 0 12px 10px;
+  gap: 6px;
+  justify-content: space-between;
+}
+.rv .rv-lights button {
+  font-size: 12px;
+  padding: 5px 9px;
+}
+.rv .rv-lights span {
+  font-size: 12px;
+}
+.bk button[disabled] {
+  opacity: 0.5;
+}
+@media (max-width: 520px) {
+  .bk .rv-control {
+    grid-template-columns: auto minmax(30px, 1fr) auto;
+    gap: 4px;
+    padding: 8px;
+  }
+  .ax .bk .rv-control button,
+  .ax .bk .bk-top button {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .bk .bk-top {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 9px;
+  }
+  .ax .rv .rv-lights button {
+    padding: 5px;
+    font-size: 12px;
+  }
+  .rv .rv-lights {
+    gap: 4px;
+    padding: 0 6px 7px;
+  }
+}

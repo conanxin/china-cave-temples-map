@@ -312,7 +312,7 @@ export default function ExploreWorkspace({ onClose, pilot, onPilot }: Props) {
           </svg>
           <div>
             <h1>历史地理探索地图</h1>
-            <small>中国田野图志　/　探索版 0.17</small>
+            <small>中国田野图志　/　探索版 0.18</small>
           </div>
         </div>
         <nav>

@@ -5,6 +5,7 @@ import { clamp, privatePlates } from './village.ts'
 import { dated, fit, checks, imageURL, matrix, roads, roofs, scale, tile, yards, type Pt } from './valley.ts'
 
 type Props = {
+  comparison?: { left: number; right: number; shift: Pt }
   overlay?: (ctx: CanvasRenderingContext2D, zoom: number) => void
   centre?: Pt
   initialZoom?: number
@@ -38,6 +39,7 @@ function drawPath(c: CanvasRenderingContext2D, path: Pt[], ink: string, width: n
 }
 export function ValleyMap({
   overlay,
+  comparison,
   centre,
   initialZoom,
   oldRing,
@@ -127,11 +129,18 @@ export function ValleyMap({
       ctx.rect(i ? cut : 0, 0, i ? w - cut : cut, h)
       ctx.clip()
       offset()
-      if (i && registered) ctx.transform(matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5])
-      const src = images['mos' + dated[i].id]
+      const slot = comparison ? (i ? comparison.right : comparison.left) : i ? 2 : 0
+      const middle = slot === 1
+      const end = slot === 2
+      if (middle) ctx.translate(comparison!.shift[0], comparison!.shift[1])
+      if (end && registered) ctx.transform(matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5])
+      const src = images['mos' + (middle ? 18358 : dated[end ? 1 : 0].id)]
       if (src) {
         const img = get(src)
-        if (img) ctx.drawImage(img, 0, 0, 2048, 1536)
+        if (img) {
+          if (middle) ctx.drawImage(img, 768, 256, 768, 768)
+          else ctx.drawImage(img, 0, 0, 2048, 1536)
+        }
       } else {
         const rx = w / zoom / 2 + 10,
           ry = h / zoom / 2 + 10
@@ -140,13 +149,18 @@ export function ValleyMap({
             const x = col * 256,
               y = row * 256
             if (x > cx + rx || x + 256 < cx - rx || y > cy + ry || y + 256 < cy - ry) continue
-            const img = get(imageURL(i, col, row))
+            if (middle && (col < 3 || col > 5 || row < 1 || row > 3)) continue
+            const img = get(
+              middle
+                ? imageURL(0, col, row).replace('/tile/10/', '/tile/18358/')
+                : imageURL(end ? 1 : 0, col, row),
+            )
             if (img) ctx.drawImage(img, x, y, 256 + 0.38 / zoom, 256 + 0.38 / zoom)
           }
       }
       // Same 2016 release, shown at native z19 over the crossing. Retain the
       // z17 overview wherever a detail tile is missing.
-      if (overlay && i === 1 && zoom >= 2.5) {
+      if (overlay && end && zoom >= 2.5) {
         if (images.crossing19) {
           const img = get(images.crossing19)
           if (img) ctx.drawImage(img, 1024, 576, 192, 192)
@@ -282,21 +296,23 @@ export function ValleyMap({
         })
     }
     if (outlines) overlay?.(ctx, zoom)
-    ctx.translate(...(here as [number, number]))
-    ctx.scale(1 / zoom, 1 / zoom)
-    ctx.rotate(yaw)
-    drawPath(
-      ctx,
-      [
-        [0, -16],
-        [-9, 10],
-        [0, 5],
-        [9, 10],
-      ],
-      '#fff',
-      2.1,
-      '#be4c28',
-    )
+    if (!comparison) {
+      ctx.translate(...(here as [number, number]))
+      ctx.scale(1 / zoom, 1 / zoom)
+      ctx.rotate(yaw)
+      drawPath(
+        ctx,
+        [
+          [0, -16],
+          [-9, 10],
+          [0, 5],
+          [9, 10],
+        ],
+        '#fff',
+        2.1,
+        '#be4c28',
+      )
+    }
     ctx.restore()
     if (split > 0 && split < 100) {
       ctx.fillStyle = 'white'
@@ -325,6 +341,7 @@ export function ValleyMap({
     }
   }, [
     overlay,
+    comparison,
     oldRing,
     focus,
     court,
@@ -389,9 +406,13 @@ export function ValleyMap({
         </button>
         <button
           onClick={() => {
-            pan([1024, 768])
+            pan(comparison ? [1152, 640] : [1024, 768])
             const e = el.current!
-            magnify(Math.min(e.clientWidth / 2048, e.clientHeight / 1536))
+            magnify(
+              comparison
+                ? Math.min(e.clientWidth, e.clientHeight) / 768
+                : Math.min(e.clientWidth / 2048, e.clientHeight / 1536),
+            )
           }}
         >
           全图

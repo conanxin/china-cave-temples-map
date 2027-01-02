@@ -17,16 +17,25 @@ function local(x: number, z: number) {
 }
 const near = (x: number, z: number) => Math.hypot(x - center.x - 10, z - center.z) < 47
 const ramp = (n: number) => clamp(n, 0, 1)
+// Curve the bed away from the viewer beyond the traversable section.
+const bend = (v: number) => {
+  const k = Math.max(0, -v - 4)
+  return v < 0 ? (0.069 * k * k) / (1 + 0.025 * k) : 0.043 * Math.max(0, v - 8) ** 2
+}
 // The trench and level forecourt are interpretive and restricted to this walk.
 function surface(x: number, z: number, late: boolean, floor = false) {
   const h = late ? terrain(x, z) : gradedTerrain(x, z)
   if (!near(x, z)) return h
   const [u, v] = local(x, z)
   const w = ramp((u + 4) / 4) * ramp((25 - u) / 6) * ramp((15 - Math.abs(v)) / 8)
-  const dip = floor && Math.abs(v) < 1.9 ? 0 : 2.52 * ramp((2.68 - Math.abs(u - 5.04)) / 1.05)
-  return h + (base.y - 0.09 - dip - h) * w
+  const pad = h + (base.y - 0.09 - h) * w
+  if (floor && Math.abs(v) < 1.9) return pad
+  const gap = Math.abs(u - 5.04 - bend(v))
+  const trench = ramp((3.04 - gap) / 0.48) * ramp((24 - Math.abs(v)) / 7)
+  return pad + (base.y - 2.61 - pad) * trench
 }
-export const eyeLevel = (x: number, z: number, late: boolean) => surface(x, z, late, true) + 0.15
+export const eyeLevel = (x: number, z: number, late: boolean, bed = false) =>
+  surface(x, z, late, !bed) + (bed ? 0.07 : 0.15)
 
 export function gorgeModel(late: boolean) {
   const model = valleyModel(late, true, !late, true, { height: (x, z) => surface(x, z, late), near })
@@ -36,13 +45,34 @@ export function gorgeModel(late: boolean) {
     block(base, u, h, v, w, t, l, c)
   const stones = ['#a89782', '#968677', '#817a70', '#897861', '#a79d90']
   const pi = Math.PI
+  // Finish groups follow the stone courses, deck, creek floor and rock face.
+  const finishes: number[] = []
+  function finish(tag: number) {
+    for (let i = finishes.length; i < positions.length; i += 3) {
+      const [u, v] = local(positions[i], positions[i + 2])
+      const h = positions[i + 1] - base.y
+      finishes.push(tag === 9 || tag === 12 ? v : u, tag === 9 || tag === 10 || tag === 12 ? h : v, tag)
+    }
+  }
   // Elliptical intrados. Relief joints are separate wedge faces.
   const arch = (a: number, v: number, r = 0): V =>
     pt(5.04 + (1.79 + r) * Math.cos(a), -2.24 + (1.86 + r) * Math.sin(a), v)
   for (let k = 0; k < 25; k++) {
     const a = (k * pi) / 25,
       b = ((k + 1) * pi) / 25
-    quad(arch(a, -1.64), arch(b, -1.64), arch(b, 1.64), arch(a, 1.64), '#574a3f', 0.62)
+    for (let j = 0; j < 6; j++) {
+      const s = -1.64 + (j * 3.28) / 6,
+        e = s + 3.28 / 6
+      quad(arch(a, s), arch(b, s), arch(b, e), arch(a, e), stones[(3 * j + 2 * k) % stones.length], 0.43)
+      quad(
+        arch(a, s, -0.007),
+        arch(a + 0.005, s, -0.007),
+        arch(a + 0.005, e, -0.007),
+        arch(a, e, -0.007),
+        '#554940',
+        0.6,
+      )
+    }
     for (const side of [-1, 1]) {
       const v = side * 1.64,
         t = side * 1.67
@@ -57,6 +87,7 @@ export function gorgeModel(late: boolean) {
     }
   }
   for (const u of [2, 8.08]) box(u, -2.85, 0, 2, 2.76, 3.26, '#736758')
+  finish(10)
   for (let j = 0; j < 19; j++)
     box(
       0.3 + (j + 0.5) * 0.48,
@@ -67,12 +98,63 @@ export function gorgeModel(late: boolean) {
       3.37,
       pick(late ? ['#c4b7a2', '#cfc5b2', '#ccbda7'] : stones),
     )
+  finish(11)
+  // Uneven stones along the dry ditch. Keep the middle free.
+  for (let j = 0; j < 540; j++) {
+    const v = (rnd() - 0.5) * 31,
+      u = 5.04 + bend(v) + (j % 2 ? 1 : -1) * (0.48 + rnd() * 1.12)
+    const r = 0.032 + 0.12 * rnd()
+    oval(base, u, -2.589, v, r * 1.32, r * 0.5, r, pick(stones), 4)
+  }
+  for (let i = 0; i < 24; i++) {
+    const u = 3.31 + i * 0.145
+    for (let j = 0; j < 150; j++) {
+      const v = -15 + j * 0.2
+      const f = (x: number, z: number) =>
+        pt(x + bend(z), -2.57 + 0.012 * Math.sin(12 * x + z * 7) + 0.008 * Math.cos(z * 17 - x * 8), z)
+      quad(
+        f(u, v),
+        f(u, v + 0.2),
+        f(u + 0.145, v + 0.2),
+        f(u + 0.145, v),
+        pick(['#8c7f68', '#92846d', '#90806c']),
+        Math.abs(v) < 1.7 ? 0.65 : 0.89,
+      )
+    }
+  }
+  finish(8)
   for (const side of [-1, 1]) {
     const u = 5.04 + side * 2.05
+    for (const s of [-1, 1]) {
+      for (let j = 0; j < 23; j++) {
+        const v = s * (1.58 + j * 0.64),
+          e = v + s * 0.64,
+          rise = (v: number) => -Math.max(0, Math.abs(v) - 10) * 0.12
+        const edge = (v: number, x: number, h: number) => pt(u + bend(v) + side * x, h, v)
+        const face = (v: number, h: number) => edge(v, -0.35, h)
+        const q = (v: number) => face(v, rise(v))
+        quad(face(v, -2.8), face(e, -2.8), q(e), q(v), pick(stones))
+        quad(q(v), q(e), edge(e, 0.8, rise(e)), edge(v, 0.8, rise(v)), '#aa9981')
+        quad(edge(v, 0.8, -2.8), edge(e, 0.8, -2.8), edge(e, 0.8, rise(e)), edge(v, 0.8, rise(v)), '#726653')
+      }
+    }
+    finish(9)
     for (const s of [-1, 1])
-      for (let row = 0; row < 9; row++)
-        for (let j = 0; j < 10; j++)
-          box(u, -2.55 + 0.27 * row, s * (2.21 + j * 0.86 + (row % 2) * 0.32), 0.7, 0.26, 0.85, pick(stones))
+      for (let j = 0; j < 13; j++) {
+        const v = s * (1.64 + 0.322 + j * 0.65)
+        const lip = (delta: number, x: number, h: number) => pt(u + bend(v + delta) + side * x, h, v + delta)
+        const left = (x: number, h: number) => lip(-0.322, x, h),
+          right = (x: number, h: number) => lip(0.322, x, h)
+        quad(left(-0.405, 0.042), left(0.41, 0.042), right(0.41, 0.042), right(-0.405, 0.042), '#b6ae9d')
+        quad(
+          left(-0.405, -0.105),
+          left(-0.405, 0.042),
+          right(-0.405, 0.042),
+          right(-0.405, -0.105),
+          '#92887c',
+        )
+      }
+    finish(11)
     const v = side * 1.56
     box(5, 0, v, 7.45, 0.14, 0.27, late ? '#dad2be' : '#998d7c')
     if (late) {
@@ -81,11 +163,41 @@ export function gorgeModel(late: boolean) {
         box(u, 0.07, v, 0.2, 0.9, 0.21, '#ede5d1')
         box(u, 0.97, v, 0.25, 0.09, 0.26, '#fff8eb')
         oval(base, u, 1.1, v, 0.1, 0.1, 0.1, '#e0dac9')
-        if (i < 6) box(u + 0.6, 0.18, v, 0.99, 0.34, 0.11, '#cac4b5')
+        if (i < 6) {
+          box(u + 0.6, 0.18, v, 0.99, 0.34, 0.11, '#cac4b5')
+          // Relief outlines, approximate profiles from the parapet photograph.
+          for (const t of [-1, 1]) {
+            box(u + 0.6, 0.21, v + t * 0.059, 0.85, 0.025, 0.016, '#ded8c9')
+            box(u + 0.6, 0.47, v + t * 0.059, 0.85, 0.025, 0.016, '#ded8c9')
+            for (let m = 0; m < 8; m++) {
+              const a = (2 * Math.PI * m) / 8
+              oval(
+                base,
+                u + 0.6 + 0.104 * Math.cos(a),
+                0.35 + 0.076 * Math.sin(a),
+                v + t * 0.065,
+                0.058,
+                0.039,
+                0.017,
+                '#e4dccb',
+                5,
+              )
+            }
+          }
+        }
       }
       box(5, 0.68, v, 7.45, 0.15, 0.18, '#ede5d1')
     }
   }
+  finish(0)
+  for (const side of [-1, 1])
+    for (let j = 0; j < 16; j++) {
+      const v = side * (11 + rnd() * 8)
+      const u = 5.04 + bend(v) + (j % 2 ? 1 : -1) * (2.6 + rnd() * 1.3)
+      const [x, , z] = pt(u, 0, v)
+      tree({ x, z, y: surface(x, z, late) - 0.25, angle: rnd() }, 1.7 + rnd() * 2.7, true)
+    }
+  finish(0)
   // A connected scarp with projecting seams, sloping back to the hill.
   const rock = ['#857161', '#927961', '#8a7362', '#846d5d', '#856f60']
   const wall: V[][] = []
@@ -117,6 +229,7 @@ export function gorgeModel(late: boolean) {
       quad(last[j - 1], col[j - 1], col[j], last[j], rnd() < 0.72 ? tone : pick(rock), shade)
     }
   }
+  finish(12)
   // A stepped pavement in front of the cliff, with the modern structures only in the later view.
   for (let i = 0; i < 11; i++)
     for (let j = -6; j <= 6; j++)
@@ -129,6 +242,7 @@ export function gorgeModel(late: boolean) {
         0.85,
         pick(late ? ['#bbae9a', '#c4b8a9', '#c4baa8'] : stones),
       )
+  finish(11)
   if (late) {
     const red = '#963c29',
       trim = '#632e21'
@@ -183,11 +297,12 @@ export function gorgeModel(late: boolean) {
     const [a, , b] = pt(x, 0, z)
     tree({ x: a, z: b, y: surface(a, b, late) - 0.3, angle: rnd() }, 3 + rnd() * 4, true)
   }
+  finish(0)
   // Keep contribution linear in vertex count, without exceeding argument limits.
   for (let i = 0; i < positions.length; i += 3) {
     model.positions.push(positions[i], positions[i + 1], positions[i + 2])
     model.colors.push(colors[i], colors[i + 1], colors[i + 2])
-    model.finishes.push(0, 0, 0)
+    model.finishes.push(finishes[i], finishes[i + 1], finishes[i + 2])
   }
   return model
 }
