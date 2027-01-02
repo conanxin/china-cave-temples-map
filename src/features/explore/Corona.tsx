@@ -194,6 +194,7 @@ export function Corona({ go }: { go: (s: string) => void }) {
           <h2>从山脊找回石佛村</h2>
         </div>
         <div className="ax-row">
+          <button onClick={() => go('sight')}>牌坊两面 ↗</button>
           <button onClick={() => go('valley')}>全村影像 ↗</button>
           <button className="fl-primary" onClick={() => go('courts')}>
             进入院落漫游 ↗

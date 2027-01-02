@@ -103,6 +103,8 @@ export const board = (code: string) =>
     'pano',
     'xishan',
     'sources',
+    'sight',
+    'rephoto',
     'corona',
     'courts',
     'valley',
