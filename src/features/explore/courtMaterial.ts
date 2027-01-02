@@ -55,6 +55,19 @@ export function surfaceMaterial(mat: MeshLambertMaterial) {
  factor=(.93+.08*cos(130.*p.x+sin(p.y*4.)))*masonry(p,vec2(.19,6.),0.,.009);
  } else if(group>6.5&&group<7.5){
  factor=masonry(p+.004*sin(p.yx*12.),vec2(.53,.365),.5,.023)*(.65+.2*grain+.39*patina(p*.57));
+ } else if(group>11.5){
+ vec2 face=p+vec2(patina(p*.86),patina(p*1.52))*.27;
+ float vein=abs(sin(face.y*3.8+face.x*1.25+patina(face*1.6)*1.8));
+ factor=(.62+.38*patina(face)+.22*grain+.11*patina(p*10.))*(.66+.34*smoothstep(.0,.15,vein));
+ } else if(group>10.5){
+ factor=(.68+.24*patina(p*.71)+.17*grain+.14*patina(p*17.));
+ } else if(group>8.5){
+ float age=.45*patina(p*2.)+.36*patina(p*9.)+.19*grain;
+ float damp=1.-smoothstep(-2.45,-1.45,p.y+.25*patina(p*4.));
+ vec2 joints=p+vec2(patina(p*5.),patina(p*7.))*.04;
+ factor=(.56+.68*age)*mix(1.,.56,damp);
+ if(group<9.5)factor*=masonry(joints,vec2(.44,.255),.48,.024);
+ diffuseColor.rgb*=mix(vec3(1.),vec3(.72,.89,.68),damp*.76);
  } else if(group>7.5){
  factor=.59+.18*grain+.15*fleck(floor(p*4.))+.36*patina(p*.65);
  }

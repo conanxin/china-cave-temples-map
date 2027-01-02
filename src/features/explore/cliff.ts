@@ -234,3 +234,12 @@ export function spatialFile() {
     })
   return { type: 'FeatureCollection', features }
 }
+
+// A separate virtual observation transect. Do not use this as a surveyed access path.
+export const bedLength = 14
+export function bedFrame(d: number) {
+  const t = clamp(d, 0, bedLength),
+    v = bedLength / 2 - t
+  const lookUp = Math.exp(-((v * v) / 8))
+  return { p: point(5.04, v), yaw: theta + 0.48 * clamp((-v - 1) / 6, 0, 1), tilt: -0.115 - 0.22 * lookUp }
+}

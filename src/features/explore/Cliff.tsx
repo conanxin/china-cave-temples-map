@@ -10,8 +10,8 @@ import {
   streetHeading,
   crossingTurn,
   locate,
-  point,
-  theta,
+  bedFrame,
+  bedLength,
   spatialFile,
   samples,
   sections,
@@ -29,6 +29,7 @@ import { ValleyMap } from './ValleyMap.tsx'
 import { worldAt, type Pt } from './valley.ts'
 import { clamp } from './village.ts'
 import { jsonFile } from './sight.ts'
+import { Banks } from './Banks.tsx'
 import './cliff.css'
 
 const photos = import.meta.glob('./ravine/*.webp', { eager: true, import: 'default' }) as Record<
@@ -107,13 +108,13 @@ const documents: { key: string; name: string; caption: string; marks: [number, n
     ],
   },
 ]
-const tabs = ['沿路漫游', '卫星复核', '照片与报告']
+const tabs = ['沿路漫游', '三期对读', '卫星复核', '照片与报告']
 const deg = (n: number) => (((((n * 180) / Math.PI) % 360) + 360) % 360).toFixed(1)
 const human = (n: number) => n.toFixed(1)
 const make = (d: number) => ({ d, pan: 0, pitch: 0, eye: true, side: false })
 type Frame = ReturnType<typeof make>
 function pose(state: Frame) {
-  const f = state.side ? { p: point(5.04, 7), yaw: theta, tilt: -0.13 } : walkFrame(state.d)
+  const f = state.side ? bedFrame(state.d) : walkFrame(state.d)
   return { ...f, yaw: f.yaw + state.pan, tilt: clamp(f.tilt + state.pitch, -1.23, 1.13) }
 }
 function drawPlan(ctx: CanvasRenderingContext2D, zoom: number) {
@@ -182,14 +183,17 @@ export function Cliff({ go }: { go: (code: string) => void }) {
     drag = useRef<Pt | null>(null),
     keys = useRef(new Set<string>())
   const engine = useRef<ReturnType<typeof import('./villageRender.ts').renderVillage> | null>(null)
-  const current = useRef({ frame, late }),
+  const [light, sun] = useState(1),
+    [sway, bob] = useState(false)
+  const limit = frame.side ? bedLength : track.total
+  const current = useRef({ frame, late, light, sway }),
     [moving, move] = useState(false)
   const now = pose(frame),
     station = frame.side
       ? {
-          name: '桥洞侧视',
+          name: frame.d < 5.36 ? '南侧沟底' : frame.d <= 8.64 ? '拱顶下方' : '北侧沟底',
           photo: 0,
-          note: '虚拟观察位，朝北偏西看拱圈和桥面。形制参考侧面照片，洞高、沟深和桥宽为推演。',
+          note: '朝北偏西沿沟底看拱圈和两岸。独立的 14 米虚拟剖面，未考证当年通行条件。洞高、沟深和桥宽均为推演。',
         }
       : stations.reduce((a, b) => (Math.abs(a.d - frame.d) < Math.abs(b.d - frame.d) ? a : b)),
     doc = documents[index]
@@ -201,6 +205,10 @@ export function Cliff({ go }: { go: (code: string) => void }) {
   function seek(d: number) {
     stop()
     set(make(clamp(d, 0, track.total)))
+  }
+  function scrub(d: number) {
+    stop()
+    set((s) => ({ ...s, d: clamp(d, 0, limit) }))
   }
   function change(n: number) {
     stop()
@@ -231,9 +239,16 @@ export function Cliff({ go }: { go: (code: string) => void }) {
           model: (era) => m.gorgeModel(era === 'relocated'),
           decorate: (scene) => m.photoFaces(scene, [photo('j6'), photo('a12')], draw),
           marker: () => null,
-          walk: () => ({ height: 1.63, fov: 68, light: 1 }),
+          walk: () => {
+            const s = current.current
+            return {
+              height: 1.63 + (s.sway ? 0.024 * Math.sin((s.frame.d * Math.PI * 2) / 0.76) : 0),
+              fov: 68,
+              light: s.light,
+            }
+          },
           pose: () => ({ ...worldAt(pose(current.current.frame).p), yaw: 0 }),
-          elevation: (x, z) => m.eyeLevel(x, z, current.current.late),
+          elevation: (x, z) => m.eyeLevel(x, z, current.current.late, current.current.frame.side),
         })
         engine.current = e
         observer.observe(el)
@@ -252,9 +267,9 @@ export function Cliff({ go }: { go: (code: string) => void }) {
     }
   }, [])
   useEffect(() => {
-    current.current = { frame, late }
+    current.current = { frame, late, light, sway }
     if (!tab) draw()
-  }, [frame, late, tab])
+  }, [frame, late, tab, light, sway])
   useEffect(() => {
     if (tab) return
     const down = (e: KeyboardEvent) => {
@@ -298,8 +313,8 @@ export function Cliff({ go }: { go: (code: string) => void }) {
       const turn = on('d', 'arrowright') - on('a', 'arrowleft')
       set((s) => ({
         ...s,
-        d: clamp(s.d + dt * speed * direction, 0, track.total),
-        side: s.side && !direction,
+        d: clamp(s.d + dt * speed * direction, 0, s.side ? bedLength : track.total),
+
         pan: s.pan + turn * dt * 1.53,
       }))
       raf = requestAnimationFrame(advance)
@@ -308,8 +323,8 @@ export function Cliff({ go }: { go: (code: string) => void }) {
     return () => cancelAnimationFrame(raf)
   }, [tab, moving, playing, speed])
   useEffect(() => {
-    if (frame.d >= track.total && playing) roll(false)
-  }, [frame.d, playing])
+    if (frame.d >= limit && playing) roll(false)
+  }, [frame.d, playing, limit])
   const map = (full: boolean) => (
     <ValleyMap
       key={full ? 'whole' : 'small'}
@@ -389,12 +404,12 @@ export function Cliff({ go }: { go: (code: string) => void }) {
               <button onClick={() => expand(!wide)}>{wide ? '收起' : '大屏'}</button>
             </div>
             <div className="rv-left ax-row">
-              <button onClick={() => seek(frame.d - 2)}>退 2 m</button>
-              <button onClick={() => seek(frame.d + 2)}>进 2 m</button>
+              <button onClick={() => scrub(frame.d - 2)}>退 2 m</button>
+              <button onClick={() => scrub(frame.d + 2)}>进 2 m</button>
               <button onClick={() => set((s) => ({ ...s, pan: 0, pitch: 0, eye: true }))}>回正</button>
             </div>
             <div className="rv-bearing">
-              {deg(now.yaw)}°　{frame.side ? '沟内示意' : human(frame.d) + ' m'}
+              {deg(now.yaw)}°　{human(frame.d) + ' m'}
             </div>
             {loaded.includes('失败') && <div className="rv-fail">{loaded}</div>}
           </div>
@@ -402,27 +417,46 @@ export function Cliff({ go }: { go: (code: string) => void }) {
             <button
               className="ax-primary"
               onClick={() => {
-                if (frame.d >= track.total) set(make(0))
-                else if (frame.side) set(make(frame.d))
+                if (frame.d >= limit) set({ ...make(0), side: frame.side })
                 roll(!playing)
               }}
             >
-              {playing ? '暂停' : frame.d >= track.total ? '重新走' : '自动行进'}
+              {playing ? '暂停' : frame.d >= limit ? '重新走' : '自动行进'}
             </button>
             <input
               aria-label="路线进度"
               type="range"
               min="0"
-              max={track.total}
+              max={limit}
               step="any"
               value={frame.d}
-              onChange={(e) => seek(+e.target.value)}
+              onChange={(e) => scrub(+e.target.value)}
             />
             <select aria-label="速度" value={speed} onChange={(e) => pace(+e.target.value)}>
               <option value={1.65}>步行</option>
               <option value={3.4}>快走</option>
               <option value={7}>巡览</option>
             </select>
+          </div>
+          <div className="ax-row rv-lights">
+            <div className="ax-row">
+              {['晨光', '正午', '斜阳'].map((l, i) => (
+                <button key={l} aria-pressed={light === i} onClick={() => sun(i)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+            <button aria-pressed={sway} onClick={() => bob(!sway)}>
+              步幅起伏
+            </button>
+            <button
+              onClick={() => {
+                stop()
+                set({ ...make(frame.side ? stations[2].d : 0), side: !frame.side })
+              }}
+            >
+              {frame.side ? '返回街上' : '沟底穿行'}
+            </button>
           </div>
         </div>
         <aside className="rv-side">
@@ -433,19 +467,19 @@ export function Cliff({ go }: { go: (code: string) => void }) {
               <button
                 onClick={() => {
                   stop()
-                  set({ ...make(stations[2].d), side: !frame.side })
+                  set({ ...make(frame.side ? stations[2].d : 0), side: !frame.side })
                 }}
               >
                 {frame.side ? '回到沟边' : '看桥洞'}
               </button>
-              <button onClick={() => change(1)}>查卫星图 ↗</button>
+              <button onClick={() => change(2)}>查卫星图 ↗</button>
             </div>
             <p>{station.note}</p>
             <button
               className="rv-photo"
               onClick={() => {
                 pick(station.photo)
-                change(2)
+                change(3)
               }}
             >
               <img src={photo(documents[station.photo].key)} alt="" />
@@ -464,13 +498,21 @@ export function Cliff({ go }: { go: (code: string) => void }) {
             ))}
           </div>
           <small>
-            {loaded}　·　W / S 沿线进退，A / D 或拖动环视。全程 {human(track.total)}{' '}
-            m，含过桥往返。桥、崖面和入院线为推演，龛面借用 2015、2016 年照片，未测绘。
+            {loaded}　·　W / S 沿线进退，A / D 或拖动环视。街上 {human(track.total)} m，含过桥往返。另设 14 m
+            沟内观察线。桥、崖面和入院线为推演，龛面借用 2015、2016 年照片，未测绘。
             {late ? '搬迁后仍以旧院号定位。' : '保留旧村街巷，省去晚期亭栏。'}
           </small>
         </>
       )}
       {tab === 1 && (
+        <Banks
+          walk={() => {
+            change(0)
+            set({ ...make(0), side: true })
+          }}
+        />
+      )}
+      {tab === 2 && (
         <div className="rv-grid">
           <div className="rv-main">
             {map(true)}
@@ -588,7 +630,7 @@ export function Cliff({ go }: { go: (code: string) => void }) {
           </aside>
         </div>
       )}
-      {tab === 2 && (
+      {tab === 3 && (
         <div className="rv-grid">
           <div className="rv-main">
             <div className="rv-plate">
@@ -622,7 +664,7 @@ export function Cliff({ go }: { go: (code: string) => void }) {
                 <button onClick={() => tags(!labels)}>{labels ? '隐藏标记' : '显示标记'}</button>
                 <button
                   onClick={() => {
-                    if (!index) set({ ...make(stations[2].d), side: true })
+                    if (!index) set({ ...make(0), side: true })
                     else seek(stations[[2, 3, 4, 5, 5, 5, 5][index]].d)
                     change(0)
                   }}
